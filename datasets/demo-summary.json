@@ -1,0 +1,14 @@
+{
+  "anomaly_count": 14,
+  "event_count": 801,
+  "normal_count": 787,
+  "scenario_counts": {
+    "bulk_data_download": 4,
+    "failed_then_success": 6,
+    "new_region_login": 1,
+    "normal": 787,
+    "privilege_escalation": 1,
+    "privileged_kubernetes_exec": 1,
+    "unexpected_secret_access": 1
+  }
+}
