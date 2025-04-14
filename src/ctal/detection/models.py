@@ -1,0 +1,155 @@
+"""Data models for the explainable rule-based detector.
+
+``EventFeatures`` is the only view of an event the rules are allowed to see. It
+deliberately omits the synthetic ground-truth fields (``is_anomaly``,
+``scenario``, ``incident_id``) so that label leakage is impossible by
+construction rather than by convention.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from ..schema import SecurityEvent
+
+
+MIN_RISK_SCORE = 0
+MAX_RISK_SCORE = 100
+
+SEVERITY_LOW = "low"
+SEVERITY_MEDIUM = "medium"
+SEVERITY_HIGH = "high"
+SEVERITY_CRITICAL = "critical"
+
+#: Severity order from least to most severe; also the reporting order.
+SEVERITY_ORDER: tuple[str, ...] = (
+    SEVERITY_LOW,
+    SEVERITY_MEDIUM,
+    SEVERITY_HIGH,
+    SEVERITY_CRITICAL,
+)
+
+#: Inclusive lower bound of each severity band, most severe first.
+SEVERITY_THRESHOLDS: tuple[tuple[int, str], ...] = (
+    (75, SEVERITY_CRITICAL),
+    (50, SEVERITY_HIGH),
+    (25, SEVERITY_MEDIUM),
+    (0, SEVERITY_LOW),
+)
+
+#: Synthetic labels that must never influence a score, severity, or explanation.
+GROUND_TRUTH_FIELDS: frozenset[str] = frozenset({"is_anomaly", "scenario", "incident_id"})
+
+
+def severity_for_score(score: int) -> str:
+    """Map a risk score onto its severity band."""
+    if not MIN_RISK_SCORE <= score <= MAX_RISK_SCORE:
+        raise ValueError(f"risk_score must be between {MIN_RISK_SCORE} and {MAX_RISK_SCORE}")
+    for minimum, severity in SEVERITY_THRESHOLDS:
+        if score >= minimum:
+            return severity
+    raise AssertionError("severity thresholds must cover the whole score range")
+
+
+@dataclass(frozen=True, slots=True)
+class EventFeatures:
+    """Observable, provider-neutral fields a rule may inspect."""
+
+    event_id: str
+    timestamp: datetime
+    actor_id: str
+    actor_type: str
+    source_ip: str
+    source_region: str
+    action: str
+    resource_id: str
+    resource_type: str
+    resource_sensitivity: str
+    result: str
+    environment: str
+    bytes_transferred: int
+    request_count_5m: int
+    auth_failures_15m: int
+
+    @property
+    def hour(self) -> int:
+        return self.timestamp.hour
+
+    @classmethod
+    def from_event(cls, event: SecurityEvent) -> EventFeatures:
+        """Project a ``SecurityEvent`` onto its detectable features only."""
+        return cls(
+            event_id=event.event_id,
+            timestamp=datetime.fromisoformat(event.timestamp),
+            actor_id=event.actor_id,
+            actor_type=event.actor_type,
+            source_ip=event.source_ip,
+            source_region=event.source_region,
+            action=event.action,
+            resource_id=event.resource_id,
+            resource_type=event.resource_type,
+            resource_sensitivity=event.resource_sensitivity,
+            result=event.result,
+            environment=event.environment,
+            bytes_transferred=event.bytes_transferred,
+            request_count_5m=event.request_count_5m,
+            auth_failures_15m=event.auth_failures_15m,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class DetectionResult:
+    """A scored event with the rules and explanations that produced the score."""
+
+    event_id: str
+    timestamp: str
+    actor_id: str
+    incident_id: str | None
+    risk_score: int
+    severity: str
+    matched_rules: tuple[str, ...]
+    reasons: tuple[str, ...]
+    action: str = ""
+    environment: str = ""
+    resource_id: str = ""
+    source_ip: str = ""
+    source_region: str = ""
+
+    def __post_init__(self) -> None:
+        self.validate()
+
+    def validate(self) -> None:
+        if not isinstance(self.risk_score, int) or isinstance(self.risk_score, bool):
+            raise TypeError("risk_score must be an int")
+        if not MIN_RISK_SCORE <= self.risk_score <= MAX_RISK_SCORE:
+            raise ValueError(f"risk_score must be between {MIN_RISK_SCORE} and {MAX_RISK_SCORE}")
+        expected = severity_for_score(self.risk_score)
+        if self.severity != expected:
+            raise ValueError(f"severity {self.severity!r} does not match risk_score {self.risk_score}")
+        if len(self.matched_rules) != len(self.reasons):
+            raise ValueError("each matched rule must have exactly one reason")
+        if len(set(self.matched_rules)) != len(self.matched_rules):
+            raise ValueError("matched_rules must not contain duplicates")
+
+    @property
+    def is_alert(self) -> bool:
+        return self.severity != SEVERITY_LOW
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "event_id": self.event_id,
+            "timestamp": self.timestamp,
+            "actor_id": self.actor_id,
+            "incident_id": self.incident_id,
+            "risk_score": self.risk_score,
+            "severity": self.severity,
+            "matched_rules": list(self.matched_rules),
+            "reasons": list(self.reasons),
+            "action": self.action,
+            "environment": self.environment,
+            "resource_id": self.resource_id,
+            "source_ip": self.source_ip,
+            "source_region": self.source_region,
+        }

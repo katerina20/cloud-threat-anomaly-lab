@@ -12,3 +12,9 @@ dist/
 .DS_Store
 datasets/local-*.jsonl
 datasets/local-*.json
+datasets/ci-*.jsonl
+datasets/ci-*.json
+reports/local-*.jsonl
+reports/local-*.json
+reports/ci-*.jsonl
+reports/ci-*.json

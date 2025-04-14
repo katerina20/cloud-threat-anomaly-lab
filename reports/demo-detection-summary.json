@@ -1,0 +1,27 @@
+{
+  "alert_threshold": 25,
+  "alerts_by_severity": {
+    "critical": 2,
+    "high": 8,
+    "low": 0,
+    "medium": 2
+  },
+  "average_alert_score": 62.92,
+  "matched_rule_counts": {
+    "authentication_failure_burst": 2,
+    "first_time_sensitive_resource_access": 7,
+    "high_request_velocity": 4,
+    "human_access_to_production_secret": 1,
+    "large_data_transfer": 4,
+    "new_source_ip": 5,
+    "new_source_region": 4,
+    "privilege_escalation": 1,
+    "privileged_kubernetes_execution": 1,
+    "sensitive_secret_access": 1,
+    "successful_login_after_failures": 1,
+    "unusual_activity_hour": 5
+  },
+  "maximum_alert_score": 100,
+  "total_alerts": 12,
+  "total_events": 801
+}
