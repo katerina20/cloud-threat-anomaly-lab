@@ -1,9 +1,14 @@
-"""Data models for the explainable rule-based detector.
+"""Data models for the explainable detectors.
 
 ``EventFeatures`` is the only view of an event the rules are allowed to see. It
 deliberately omits the synthetic ground-truth fields (``is_anomaly``,
 ``scenario``, ``incident_id``) so that label leakage is impossible by
 construction rather than by convention.
+
+``StatisticalFeatures`` narrows that projection further, down to just the
+identity and numeric metrics the statistical detector is allowed to analyse. It
+is derived from ``EventFeatures``, so the labels are stripped in exactly one
+place.
 """
 
 from __future__ import annotations
@@ -41,6 +46,11 @@ SEVERITY_THRESHOLDS: tuple[tuple[int, str], ...] = (
 
 #: Synthetic labels that must never influence a score, severity, or explanation.
 GROUND_TRUTH_FIELDS: frozenset[str] = frozenset({"is_anomaly", "scenario", "incident_id"})
+
+#: Detector identifiers understood by the CLI and reports.
+DETECTOR_RULE = "rule"
+DETECTOR_STATISTICAL = "statistical"
+DETECTOR_NAMES: tuple[str, ...] = (DETECTOR_RULE, DETECTOR_STATISTICAL)
 
 
 def severity_for_score(score: int) -> str:
@@ -100,6 +110,72 @@ class EventFeatures:
 
 
 @dataclass(frozen=True, slots=True)
+class StatisticalFeatures:
+    """The only fields the statistical detector may analyse.
+
+    Derived from :class:`EventFeatures`, so ground-truth labels are already gone
+    before this narrowing happens. Categorical risk signals (sensitivity,
+    environment, IP, region, auth failures) are deliberately absent: they belong
+    to the rule-based detector, and excluding them here keeps the two detectors
+    complementary rather than overlapping.
+    """
+
+    event_id: str
+    timestamp: datetime
+    actor_id: str
+    action: str
+    resource_type: str
+    request_count_5m: int
+    bytes_transferred: int
+
+    @classmethod
+    def from_features(cls, features: EventFeatures) -> StatisticalFeatures:
+        """Narrow an already label-free projection down to statistical inputs."""
+        return cls(
+            event_id=features.event_id,
+            timestamp=features.timestamp,
+            actor_id=features.actor_id,
+            action=features.action,
+            resource_type=features.resource_type,
+            request_count_5m=features.request_count_5m,
+            bytes_transferred=features.bytes_transferred,
+        )
+
+    @classmethod
+    def from_event(cls, event: SecurityEvent) -> StatisticalFeatures:
+        """Project a ``SecurityEvent`` onto its statistical inputs only."""
+        return cls.from_features(EventFeatures.from_event(event))
+
+
+@dataclass(frozen=True, slots=True)
+class SignalContext:
+    """Machine-readable context behind one statistical signal.
+
+    Carries the raw integer metric value alongside the derived statistics, so a
+    consumer does not have to parse the human-readable explanation.
+    """
+
+    signal_id: str
+    metric: str
+    value: int
+    baseline_median: float
+    robust_z: float
+    sample_count: int
+    baseline_scope: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "signal_id": self.signal_id,
+            "metric": self.metric,
+            "value": self.value,
+            "baseline_median": round(self.baseline_median, 2),
+            "robust_z": round(self.robust_z, 2),
+            "sample_count": self.sample_count,
+            "baseline_scope": self.baseline_scope,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class DetectionResult:
     """A scored event with the rules and explanations that produced the score."""
 
@@ -116,6 +192,9 @@ class DetectionResult:
     resource_id: str = ""
     source_ip: str = ""
     source_region: str = ""
+    #: Structured context for statistical signals. Empty for rule-based
+    #: results, which keeps their serialized form unchanged.
+    signals: tuple[SignalContext, ...] = ()
 
     def __post_init__(self) -> None:
         self.validate()
@@ -132,13 +211,18 @@ class DetectionResult:
             raise ValueError("each matched rule must have exactly one reason")
         if len(set(self.matched_rules)) != len(self.matched_rules):
             raise ValueError("matched_rules must not contain duplicates")
+        for signal in self.signals:
+            if signal.signal_id not in self.matched_rules:
+                raise ValueError(
+                    f"signal {signal.signal_id!r} is not present in matched_rules"
+                )
 
     @property
     def is_alert(self) -> bool:
         return self.severity != SEVERITY_LOW
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        payload: dict[str, Any] = {
             "event_id": self.event_id,
             "timestamp": self.timestamp,
             "actor_id": self.actor_id,
@@ -153,3 +237,6 @@ class DetectionResult:
             "source_ip": self.source_ip,
             "source_region": self.source_region,
         }
+        if self.signals:
+            payload["signals"] = [signal.to_dict() for signal in self.signals]
+        return payload

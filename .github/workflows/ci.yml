@@ -18,10 +18,25 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Smoke test generator
         run: ctal generate --users 10 --days 2 --seed 42 --out datasets/ci-demo.jsonl
-      - name: Smoke test detector
+      - name: Smoke test rule detector
         run: >
           ctal detect
           --input datasets/ci-demo.jsonl
           --out reports/ci-alerts.jsonl
           --summary reports/ci-detection-summary.json
+          --threshold 25
+      - name: Smoke test statistical detector
+        run: >
+          ctal detect
+          --detector statistical
+          --input datasets/ci-demo.jsonl
+          --out reports/ci-statistical-alerts.jsonl
+          --summary reports/ci-statistical-summary.json
+          --threshold 25
+      - name: Smoke test benchmark
+        run: >
+          ctal benchmark
+          --input datasets/ci-demo.jsonl
+          --out reports/ci-benchmark.json
+          --markdown reports/ci-benchmark.md
           --threshold 25

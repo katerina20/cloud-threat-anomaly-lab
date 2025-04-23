@@ -1,4 +1,9 @@
-"""Sequential rule-based detection engine and its JSONL/JSON helpers."""
+"""Sequential rule-based detection engine and the shared JSONL/JSON helpers.
+
+The input/output helpers, threshold validation, chronological ordering, and
+summary building in this module are shared by every detector, not just the
+rule-based one.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +15,7 @@ from typing import Iterable, Sequence
 from ..schema import SecurityEvent
 from .baseline import BaselineStore
 from .models import (
+    DETECTOR_RULE,
     MAX_RISK_SCORE,
     MIN_RISK_SCORE,
     SEVERITY_ORDER,
@@ -37,8 +43,18 @@ def validate_threshold(threshold: int) -> int:
     return threshold
 
 
-def _chronological_key(event: SecurityEvent) -> tuple[datetime, str]:
+def chronological_key(event: SecurityEvent) -> tuple[datetime, str]:
+    """Sort key giving a stable chronological order for any detector."""
     return datetime.fromisoformat(event.timestamp), event.event_id
+
+
+def select_alerts(
+    results: Iterable[DetectionResult],
+    threshold: int,
+) -> list[DetectionResult]:
+    """Filter results down to those at or above ``threshold``."""
+    validate_threshold(threshold)
+    return [result for result in results if result.risk_score >= threshold]
 
 
 class RuleBasedDetectionEngine:
@@ -74,7 +90,7 @@ class RuleBasedDetectionEngine:
         baseline_store = BaselineStore()
         results: list[DetectionResult] = []
 
-        for event in sorted(events, key=_chronological_key):
+        for event in sorted(events, key=chronological_key):
             features = EventFeatures.from_event(event)
             score, matched_rules, reasons = self.score_event(features, baseline_store)
             results.append(
@@ -106,8 +122,8 @@ class RuleBasedDetectionEngine:
         threshold: int | None = None,
     ) -> list[DetectionResult]:
         """Filter results down to those at or above the alert threshold."""
-        effective = self.alert_threshold if threshold is None else validate_threshold(threshold)
-        return [result for result in results if result.risk_score >= effective]
+        effective = self.alert_threshold if threshold is None else threshold
+        return select_alerts(results, effective)
 
 
 # --------------------------------------------------------------------------
@@ -164,6 +180,7 @@ def build_summary(
     results: Sequence[DetectionResult],
     alerts: Sequence[DetectionResult],
     threshold: int,
+    detector: str = DETECTOR_RULE,
 ) -> dict[str, object]:
     """Build the detection summary report. Contains no NaN values."""
     alerts_by_severity = {severity: 0 for severity in SEVERITY_ORDER}
@@ -180,6 +197,7 @@ def build_summary(
     maximum_score = max(scores) if scores else 0
 
     return {
+        "detector": detector,
         "total_events": len(results),
         "total_alerts": len(alerts),
         "alerts_by_severity": alerts_by_severity,
@@ -197,22 +215,3 @@ def write_summary(summary: dict[str, object], summary_path: Path) -> None:
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-
-
-def detect_file(
-    input_path: Path,
-    alerts_path: Path,
-    summary_path: Path,
-    threshold: int = DEFAULT_ALERT_THRESHOLD,
-) -> dict[str, object]:
-    """Run detection over a JSONL file and write the alert and summary outputs."""
-    validate_threshold(threshold)
-    events = read_events(input_path)
-    engine = RuleBasedDetectionEngine(alert_threshold=threshold)
-    results = engine.process(events)
-    alerts = engine.alerts(results)
-
-    write_alerts(alerts, alerts_path)
-    summary = build_summary(results, alerts, threshold)
-    write_summary(summary, summary_path)
-    return summary

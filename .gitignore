@@ -16,5 +16,7 @@ datasets/ci-*.jsonl
 datasets/ci-*.json
 reports/local-*.jsonl
 reports/local-*.json
+reports/local-*.md
 reports/ci-*.jsonl
 reports/ci-*.json
+reports/ci-*.md

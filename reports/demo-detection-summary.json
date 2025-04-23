@@ -7,6 +7,7 @@
     "medium": 2
   },
   "average_alert_score": 62.92,
+  "detector": "rule",
   "matched_rule_counts": {
     "authentication_failure_burst": 2,
     "first_time_sensitive_resource_access": 7,

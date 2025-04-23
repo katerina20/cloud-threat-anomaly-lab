@@ -348,6 +348,7 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(
             set(summary),
             {
+                "detector",
                 "total_events",
                 "total_alerts",
                 "alerts_by_severity",
@@ -357,6 +358,9 @@ class SummaryTests(unittest.TestCase):
                 "alert_threshold",
             },
         )
+
+    def test_summary_identifies_the_rule_detector_by_default(self) -> None:
+        self.assertEqual(self._summary()["detector"], "rule")
 
     def test_summary_counts_are_consistent(self) -> None:
         summary = self._summary()
