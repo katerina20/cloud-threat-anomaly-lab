@@ -18,6 +18,13 @@ from dataclasses import dataclass
 from typing import Callable, Iterable, Sequence
 
 from ..schema import SecurityEvent
+from .baseline_policy import (
+    DEFAULT_BASELINE_GATE_THRESHOLD,
+    BaselineUpdatePolicy,
+    decide_baseline_update,
+    validate_gate_threshold,
+    validate_policy,
+)
 from .engine import (
     DEFAULT_ALERT_THRESHOLD,
     chronological_key,
@@ -191,7 +198,9 @@ class StatisticalDetectionEngine:
     """Scores events chronologically against robust per-actor numeric baselines.
 
     Baseline state is created per :meth:`process` call, so repeated runs on the
-    same engine instance produce identical results.
+    same engine instance produce identical results. The baseline update policy
+    and gate threshold are fixed at construction time and never change during a
+    run.
     """
 
     def __init__(
@@ -200,11 +209,15 @@ class StatisticalDetectionEngine:
         specs: Sequence[MetricSignalSpec] = SIGNAL_SPECS,
         min_samples: int = MIN_STATISTICAL_SAMPLES,
         max_samples: int = MAX_BASELINE_SAMPLES,
+        baseline_update_policy: BaselineUpdatePolicy = BaselineUpdatePolicy.ALWAYS,
+        baseline_gate_threshold: int = DEFAULT_BASELINE_GATE_THRESHOLD,
     ) -> None:
         self.alert_threshold = validate_threshold(alert_threshold)
         self._specs = tuple(specs)
         self._min_samples = min_samples
         self._max_samples = max_samples
+        self.baseline_update_policy = validate_policy(baseline_update_policy)
+        self.baseline_gate_threshold = validate_gate_threshold(baseline_gate_threshold)
 
     def _new_store(self) -> StatisticalBaselineStore:
         return StatisticalBaselineStore(
@@ -221,6 +234,11 @@ class StatisticalDetectionEngine:
             features = StatisticalFeatures.from_event(event)
             matches = evaluate_signals(features, store, self._specs)
             score = aggregate_score(matches)
+            # The update decision uses only this event's statistical score and
+            # the fixed policy configuration — never labels, never the future.
+            decision = decide_baseline_update(
+                self.baseline_update_policy, score, self.baseline_gate_threshold
+            )
             results.append(
                 DetectionResult(
                     event_id=event.event_id,
@@ -238,10 +256,16 @@ class StatisticalDetectionEngine:
                     source_ip=event.source_ip,
                     source_region=event.source_region,
                     signals=tuple(match.context for match in matches),
+                    baseline_update_policy=self.baseline_update_policy.value,
+                    baseline_gate_threshold=self.baseline_gate_threshold,
+                    baseline_updated=decision.updated,
+                    baseline_update_reason=decision.reason,
                 )
             )
-            # Update the baseline only after scoring, never before.
-            store.observe(features)
+            # Update the baseline only after scoring, never before — and only
+            # when the policy accepts the event.
+            if decision.updated:
+                store.observe(features)
 
         return results
 
@@ -253,3 +277,39 @@ class StatisticalDetectionEngine:
         """Filter results down to those at or above the alert threshold."""
         effective = self.alert_threshold if threshold is None else threshold
         return select_alerts(results, effective)
+
+    def baseline_update_summary(self, results: Sequence[DetectionResult]) -> dict[str, object]:
+        """Run-level baseline-update counters for results this engine produced."""
+        return build_baseline_update_summary(
+            self.baseline_update_policy, self.baseline_gate_threshold, results
+        )
+
+
+def build_baseline_update_summary(
+    policy: BaselineUpdatePolicy,
+    gate_threshold: int,
+    results: Sequence[DetectionResult],
+) -> dict[str, object]:
+    """Summarize baseline-update decisions across one run's results.
+
+    Counting interpretation: the policy decision is counted for **every**
+    processed event, whether or not the event carried an eligible numeric
+    metric (an event with ``bytes_transferred == 0`` still contributes its
+    request count, so in practice every accepted event adds at least one
+    observation). ``applied + skipped`` therefore always equals the number of
+    processed events. Division is guarded: an empty run reports a rate of 0.0,
+    never NaN.
+    """
+    validate_policy(policy)
+    validate_gate_threshold(gate_threshold)
+    applied = sum(1 for result in results if result.baseline_updated is True)
+    skipped = sum(1 for result in results if result.baseline_updated is False)
+    total = len(results)
+    rate = round(applied / total, 4) if total else 0.0
+    return {
+        "baseline_update_policy": policy.value,
+        "baseline_gate_threshold": gate_threshold,
+        "baseline_updates_applied": applied,
+        "baseline_updates_skipped": skipped,
+        "baseline_update_rate": rate,
+    }

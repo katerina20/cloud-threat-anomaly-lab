@@ -16,6 +16,18 @@ them.
 """
 
 from .baseline import HOUR_TOLERANCE, MIN_BASELINE_EVENTS, ActorBaseline, BaselineStore
+from .baseline_policy import (
+    ALWAYS_UPDATE_REASON,
+    CLI_POLICY_NAMES,
+    DEFAULT_BASELINE_GATE_THRESHOLD,
+    BaselineUpdateDecision,
+    BaselineUpdatePolicy,
+    cli_policy_name,
+    decide_baseline_update,
+    policy_from_cli_name,
+    validate_gate_threshold,
+    validate_policy,
+)
 from .engine import (
     DEFAULT_ALERT_THRESHOLD,
     DetectionInputError,
@@ -56,11 +68,17 @@ from .statistical_engine import (
     SIGNAL_DATA_TRANSFER_OUTLIER,
     SIGNAL_REQUEST_VELOCITY_OUTLIER,
     StatisticalDetectionEngine,
+    build_baseline_update_summary,
 )
 
 __all__ = [
     "ALL_RULE_IDS",
     "ALL_SIGNAL_IDS",
+    "ALWAYS_UPDATE_REASON",
+    "BaselineUpdateDecision",
+    "BaselineUpdatePolicy",
+    "CLI_POLICY_NAMES",
+    "DEFAULT_BASELINE_GATE_THRESHOLD",
     "ActorBaseline",
     "BaselineSelection",
     "BaselineStore",
@@ -90,14 +108,20 @@ __all__ = [
     "StatisticalDetectionEngine",
     "StatisticalFeatures",
     "aggregate_score",
+    "build_baseline_update_summary",
     "build_detector",
     "build_summary",
     "chronological_key",
+    "cli_policy_name",
+    "decide_baseline_update",
     "detect_file",
     "evaluate_rules",
+    "policy_from_cli_name",
     "read_events",
     "select_alerts",
     "severity_for_score",
+    "validate_gate_threshold",
+    "validate_policy",
     "validate_threshold",
     "write_alerts",
     "write_summary",

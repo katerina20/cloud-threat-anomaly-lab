@@ -37,6 +37,14 @@ complementary transparent detectors, and benchmarks them reproducibly. It intent
 - `ctal benchmark` CLI command with JSON and Markdown reports
 - Still standard library only, and still not machine learning
 
+### v0.4 baseline update policies and contamination ablation
+- Configurable statistical baseline update policies (`always`, `risk-gated`)
+- Per-result baseline-update diagnostics and run-level update counters
+- `ctal detect --baseline-policy` and `--baseline-gate-threshold`
+- `ctal ablation` CLI command comparing the policies with JSON and Markdown reports
+- Per-scenario score trajectories and contamination indicators
+- Default behavior unchanged: without the new flags, detection works exactly as before
+
 ## Included scenarios
 
 1. Login from a new region and unseen IP
@@ -203,6 +211,51 @@ Data transfer volume is a statistical outlier: 1.50 GB versus a historical media
 Full method reference:
 [docs/statistical-detection-methodology.md](docs/statistical-detection-methodology.md).
 
+### Baseline contamination
+
+The statistical detector is an online learner: each event is scored against the actor's
+prior history and then folded into it. When every event enters the baseline — including
+alerting ones — an attacker's own activity widens their baseline, and each later attack
+event looks *less* anomalous than the one before it. In the bundled demo, the four
+`bulk_data_download` events escalate from 1.50 GB to 2.25 GB while their scores fall
+(70, 70, 50, 50). This score decay is measurable and is documented rather than hidden.
+
+### Baseline update policies
+
+`ctal detect --detector statistical` accepts a baseline update policy:
+
+- **`always`** (default): every scored event updates the baseline. This preserves the
+  original behavior exactly and keeps existing runs reproducible.
+- **`risk-gated`** (experimental): each event is scored first; if its statistical risk
+  score is below the baseline gate threshold it updates the baseline, otherwise it is
+  withheld entirely. The gate uses only the detector's own score for the current event —
+  never ground-truth labels, never rule-based signals, never future events.
+
+```bash
+ctal detect \
+  --detector statistical \
+  --baseline-policy risk-gated \
+  --baseline-gate-threshold 25 \
+  --input datasets/demo.jsonl \
+  --out reports/demo-statistical-risk-gated-alerts.jsonl \
+  --summary reports/demo-statistical-risk-gated-summary.json \
+  --threshold 25
+```
+
+**The alert threshold and the baseline gate threshold are different decisions.**
+`--threshold` controls which results are written as alerts; `--baseline-gate-threshold`
+controls whether an event's metrics update statistical history. They share a default of
+25 but can be set independently. The gate threshold accepts 0–100: a gate of 0 withholds
+every event, and a gate of 100 withholds only score-100 events. Cold-start events score
+0 and therefore update the baseline whenever the gate is above 0.
+
+The gate is event-level, not per-metric: withholding a suspicious event also excludes
+its normal metric observations. Risk-gating is not presented as an optimal policy — a
+gated baseline can go stale, and an attacker who stays below the gate can still reshape
+it. Every statistical result records `baseline_updated` and a plain-English
+`baseline_update_reason`, and every statistical summary reports how many updates were
+applied and skipped.
+
 ### Rule-based vs statistical
 
 The two detectors are complementary by design, not competing implementations:
@@ -238,6 +291,35 @@ detector finds more and produces a false positive; the statistical detector find
 produces none. Neither is "better"; which trade-off you want depends on an operating
 context this benchmark does not model. See [reports/demo-benchmark.md](reports/demo-benchmark.md).
 
+## Baseline-policy ablation
+
+`ctal ablation` runs the statistical detector twice on the same events — once per
+baseline update policy, with everything else held fixed — and writes JSON and Markdown
+reports comparing them:
+
+```bash
+ctal ablation \
+  --input datasets/demo.jsonl \
+  --out reports/demo-baseline-ablation.json \
+  --markdown reports/demo-baseline-ablation.md \
+  --threshold 25 \
+  --baseline-gate-threshold 25
+```
+
+The report includes full event/incident/scenario metrics per policy, per-scenario score
+trajectories with robust z-scores, and diagnostic contamination indicators (first/last
+score, score-decrease counts, skipped updates).
+
+On the bundled demo, both policies produce the same 4 alerts with no false positives.
+The difference is in the trajectory: under `always`, the four escalating
+`bulk_data_download` events score 70, 70, 50, 50 with the transfer robust z decaying
+from 11.15 to 6.82; under `risk-gated`, all four score 70 and the robust z rises from
+11.15 to 11.90 because the attack events never enter the baseline. That is reduced score
+decay consistent with baseline contamination under the always policy — on this one
+synthetic dataset. It is not evidence that risk-gating is better in general. See
+[reports/demo-baseline-ablation.md](reports/demo-baseline-ablation.md) and
+[docs/baseline-contamination-ablation.md](docs/baseline-contamination-ablation.md).
+
 ### Labels are used only for evaluation
 
 Ground-truth labels are read **only** by `ctal.evaluation`, strictly after detection has
@@ -249,12 +331,18 @@ what makes the boundary auditable at a glance.
 These are transparent baselines, not a production SIEM:
 
 - Rule weights and statistical thresholds are hand-tuned security judgement, not
-  statistically calibrated risk.
-- **Every scored event updates the baseline, including alerting ones.** Sustained attacker
-  activity therefore contaminates future baselines. This is measurable in the demo: the four
-  `bulk_data_download` events get *larger* (1.50 GB to 2.25 GB) while their statistical
-  scores *fall* (70, 70, 50, 50), because the attacker's own traffic widens their baseline.
-  There is no quarantine, decay, or windowing.
+  statistically calibrated risk. The baseline gate threshold of 25 is likewise a
+  judgement default, not an empirically calibrated value.
+- **Under the default `always` policy, every scored event updates the baseline, including
+  alerting ones.** Sustained attacker activity therefore contaminates future baselines.
+  This is measurable in the demo: the four `bulk_data_download` events get *larger*
+  (1.50 GB to 2.25 GB) while their statistical scores *fall* (70, 70, 50, 50), because the
+  attacker's own traffic widens their baseline.
+- The `risk-gated` policy mitigates that specific decay on the demo dataset, but it is an
+  experimental policy with its own failure modes: the event-level gate also withholds
+  normal metrics on suspicious events, a gated baseline can go stale when genuine behavior
+  changes, and an attacker who keeps each step below the gate can still walk the baseline
+  upward. There is still no decay, windowing, or analyst feedback.
 - Events are scored individually. There is no cross-event correlation or incident-level
   aggregation, so a slow attack whose steps each fall below the threshold can be missed.
 - The statistical detector analyses only request velocity and transfer volume.
@@ -303,11 +391,12 @@ These are transparent baselines, not a production SIEM:
 - ~~Reproducible detector benchmark~~ (shipped)
 
 ### v0.4 — Detection quality
-- Baseline quarantine so alerting events stop contaminating baselines
+- ~~Configurable baseline update policies (always, risk-gated)~~ (shipped)
+- ~~Reproducible baseline-policy ablation with contamination indicators~~ (shipped)
 - Cross-event and session correlation
 - Peer-group baselines
 - Isolation Forest
-- Threshold calibration per detector
+- Threshold calibration per detector (including empirical gate-threshold calibration)
 
 ### v0.5 — Analyst experience
 - Streamlit dashboard

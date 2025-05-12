@@ -7,6 +7,11 @@
     "medium": 0
   },
   "average_alert_score": 60.0,
+  "baseline_gate_threshold": 25,
+  "baseline_update_policy": "always",
+  "baseline_update_rate": 1.0,
+  "baseline_updates_applied": 801,
+  "baseline_updates_skipped": 0,
   "detector": "statistical",
   "matched_rule_counts": {
     "statistical_data_transfer_outlier": 4,

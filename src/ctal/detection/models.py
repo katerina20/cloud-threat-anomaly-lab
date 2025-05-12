@@ -195,6 +195,13 @@ class DetectionResult:
     #: Structured context for statistical signals. Empty for rule-based
     #: results, which keeps their serialized form unchanged.
     signals: tuple[SignalContext, ...] = ()
+    #: Baseline-update diagnostics, set only by the statistical detector. All
+    #: four are None for rule-based results, and are then omitted from the
+    #: serialized form, which keeps rule alert JSON unchanged.
+    baseline_update_policy: str | None = None
+    baseline_gate_threshold: int | None = None
+    baseline_updated: bool | None = None
+    baseline_update_reason: str | None = None
 
     def __post_init__(self) -> None:
         self.validate()
@@ -216,6 +223,32 @@ class DetectionResult:
                 raise ValueError(
                     f"signal {signal.signal_id!r} is not present in matched_rules"
                 )
+        diagnostics = (
+            self.baseline_update_policy,
+            self.baseline_gate_threshold,
+            self.baseline_updated,
+            self.baseline_update_reason,
+        )
+        if any(item is not None for item in diagnostics):
+            if any(item is None for item in diagnostics):
+                raise ValueError(
+                    "baseline-update diagnostics must be set together or not at all"
+                )
+            if not isinstance(self.baseline_updated, bool):
+                raise TypeError("baseline_updated must be a bool")
+            if not isinstance(self.baseline_gate_threshold, int) or isinstance(
+                self.baseline_gate_threshold, bool
+            ):
+                raise TypeError("baseline_gate_threshold must be an int")
+            if not MIN_RISK_SCORE <= self.baseline_gate_threshold <= MAX_RISK_SCORE:
+                raise ValueError(
+                    f"baseline_gate_threshold must be between {MIN_RISK_SCORE} "
+                    f"and {MAX_RISK_SCORE}"
+                )
+            if not str(self.baseline_update_policy).strip():
+                raise ValueError("baseline_update_policy must be a non-empty string")
+            if not str(self.baseline_update_reason).strip():
+                raise ValueError("baseline_update_reason must be a non-empty string")
 
     @property
     def is_alert(self) -> bool:
@@ -239,4 +272,9 @@ class DetectionResult:
         }
         if self.signals:
             payload["signals"] = [signal.to_dict() for signal in self.signals]
+        if self.baseline_updated is not None:
+            payload["baseline_update_policy"] = self.baseline_update_policy
+            payload["baseline_gate_threshold"] = self.baseline_gate_threshold
+            payload["baseline_updated"] = self.baseline_updated
+            payload["baseline_update_reason"] = self.baseline_update_reason
         return payload

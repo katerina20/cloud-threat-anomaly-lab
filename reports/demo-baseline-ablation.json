@@ -1,0 +1,630 @@
+{
+  "comparison": {
+    "baseline_updates_skipped": 4,
+    "event_recall": 0.0,
+    "f1_score": 0.0,
+    "false_negatives": 0,
+    "false_positives": 0,
+    "incident_recall": 0.0,
+    "precision": 0.0,
+    "scenario_recall": 0.0,
+    "total_alerts": 0,
+    "true_positives": 0
+  },
+  "configuration": {
+    "alert_threshold": 25,
+    "baseline_gate_threshold": 25,
+    "detector": "statistical",
+    "policies": [
+      "always",
+      "risk_gated"
+    ]
+  },
+  "dataset": {
+    "labeled_anomalies": 14,
+    "labeled_normal": 787,
+    "path": "datasets/demo.jsonl",
+    "total_events": 801
+  },
+  "limitations": [
+    "The dataset is synthetic and was produced by this repository's own generator.",
+    "Policy behavior is evaluated on a single synthetic activity distribution; results would shift with different generator parameters.",
+    "Ground-truth labels (is_anomaly, scenario, incident_id) are used only after detection, to group trajectories and evaluate results \u2014 never as detector inputs.",
+    "The risk gate uses the detector's own risk score, so any scoring blind spot is also a gating blind spot.",
+    "The gate threshold of 25 is a judgement default, not an empirically calibrated value.",
+    "The gate is event-level: withholding a suspicious event also excludes its normal metric observations from the baseline.",
+    "Risk-gated baselines may become stale, because genuine behavior change that scores highly is never absorbed.",
+    "A persistent attacker may still reshape the baseline through events that score below the gate threshold.",
+    "This experiment does not establish production effectiveness on real cloud telemetry.",
+    "No analyst feedback loop is implemented; the gate decision is never reviewed or corrected.",
+    "No rule-based signals influence the statistical gate; the two detectors remain fully independent."
+  ],
+  "policies": {
+    "always": {
+      "alert_summary": {
+        "alert_threshold": 25,
+        "alerts_by_severity": {
+          "critical": 0,
+          "high": 4,
+          "low": 0,
+          "medium": 0
+        },
+        "average_alert_score": 60.0,
+        "detector": "statistical",
+        "matched_rule_counts": {
+          "statistical_data_transfer_outlier": 4,
+          "statistical_request_velocity_outlier": 4
+        },
+        "maximum_alert_score": 70,
+        "total_alerts": 4,
+        "total_events": 801
+      },
+      "baseline_updates": {
+        "baseline_gate_threshold": 25,
+        "baseline_update_policy": "always",
+        "baseline_update_rate": 1.0,
+        "baseline_updates_applied": 801,
+        "baseline_updates_skipped": 0
+      },
+      "event_level": {
+        "accuracy": 0.9875,
+        "f1_score": 0.4444,
+        "false_negatives": 10,
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.2857,
+        "specificity": 1.0,
+        "total_events": 801,
+        "total_labeled_anomalies": 14,
+        "total_labeled_normal": 787,
+        "total_predicted_alerts": 4,
+        "true_negatives": 787,
+        "true_positives": 4
+      },
+      "incident_level": {
+        "detected_incident_ids": [
+          "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c"
+        ],
+        "detected_incidents": 1,
+        "false_positive_event_count": 0,
+        "incident_recall": 0.1667,
+        "missed_incident_ids": [
+          "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "inc-69c8310c-92d0-470b-af73-69df6ba8473a",
+          "inc-9dffc03d-fbc3-4b60-8842-14f73f4eef44",
+          "inc-d078d4c0-f062-47f7-9ce2-c23211348081",
+          "inc-ee824ace-1914-41c5-af46-94ad120b97d0"
+        ],
+        "missed_incidents": 5,
+        "total_labeled_incidents": 6
+      },
+      "processing_duration_ms": 26.04,
+      "scenario_level": {
+        "detected_scenario_names": [
+          "bulk_data_download"
+        ],
+        "detected_scenarios": 1,
+        "missed_scenario_names": [
+          "failed_then_success",
+          "new_region_login",
+          "privilege_escalation",
+          "privileged_kubernetes_exec",
+          "unexpected_secret_access"
+        ],
+        "missed_scenarios": 5,
+        "scenario_recall": 0.1667,
+        "scenarios": [
+          {
+            "alerted_events": 4,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-05T23:00:00+00:00",
+            "maximum_score": 70,
+            "scenario": "bulk_data_download",
+            "total_events": 4
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "failed_then_success",
+            "total_events": 6
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "new_region_login",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privilege_escalation",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privileged_kubernetes_exec",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "unexpected_secret_access",
+            "total_events": 1
+          }
+        ],
+        "total_scenarios": 6
+      }
+    },
+    "risk_gated": {
+      "alert_summary": {
+        "alert_threshold": 25,
+        "alerts_by_severity": {
+          "critical": 0,
+          "high": 4,
+          "low": 0,
+          "medium": 0
+        },
+        "average_alert_score": 70.0,
+        "detector": "statistical",
+        "matched_rule_counts": {
+          "statistical_data_transfer_outlier": 4,
+          "statistical_request_velocity_outlier": 4
+        },
+        "maximum_alert_score": 70,
+        "total_alerts": 4,
+        "total_events": 801
+      },
+      "baseline_updates": {
+        "baseline_gate_threshold": 25,
+        "baseline_update_policy": "risk_gated",
+        "baseline_update_rate": 0.995,
+        "baseline_updates_applied": 797,
+        "baseline_updates_skipped": 4
+      },
+      "event_level": {
+        "accuracy": 0.9875,
+        "f1_score": 0.4444,
+        "false_negatives": 10,
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.2857,
+        "specificity": 1.0,
+        "total_events": 801,
+        "total_labeled_anomalies": 14,
+        "total_labeled_normal": 787,
+        "total_predicted_alerts": 4,
+        "true_negatives": 787,
+        "true_positives": 4
+      },
+      "incident_level": {
+        "detected_incident_ids": [
+          "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c"
+        ],
+        "detected_incidents": 1,
+        "false_positive_event_count": 0,
+        "incident_recall": 0.1667,
+        "missed_incident_ids": [
+          "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "inc-69c8310c-92d0-470b-af73-69df6ba8473a",
+          "inc-9dffc03d-fbc3-4b60-8842-14f73f4eef44",
+          "inc-d078d4c0-f062-47f7-9ce2-c23211348081",
+          "inc-ee824ace-1914-41c5-af46-94ad120b97d0"
+        ],
+        "missed_incidents": 5,
+        "total_labeled_incidents": 6
+      },
+      "processing_duration_ms": 25.206,
+      "scenario_level": {
+        "detected_scenario_names": [
+          "bulk_data_download"
+        ],
+        "detected_scenarios": 1,
+        "missed_scenario_names": [
+          "failed_then_success",
+          "new_region_login",
+          "privilege_escalation",
+          "privileged_kubernetes_exec",
+          "unexpected_secret_access"
+        ],
+        "missed_scenarios": 5,
+        "scenario_recall": 0.1667,
+        "scenarios": [
+          {
+            "alerted_events": 4,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-05T23:00:00+00:00",
+            "maximum_score": 70,
+            "scenario": "bulk_data_download",
+            "total_events": 4
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "failed_then_success",
+            "total_events": 6
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "new_region_login",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privilege_escalation",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privileged_kubernetes_exec",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "unexpected_secret_access",
+            "total_events": 1
+          }
+        ],
+        "total_scenarios": 6
+      }
+    }
+  },
+  "score_trajectories": {
+    "bulk_data_download": {
+      "contamination_indicators": {
+        "always": {
+          "comparable_robust_z_pairs": 6,
+          "event_count": 4,
+          "first_event_score": 70,
+          "last_event_score": 50,
+          "maximum_score": 70,
+          "minimum_score": 50,
+          "robust_z_decrease_count": 6,
+          "score_decrease_count": 1,
+          "skipped_baseline_updates": 0
+        },
+        "risk_gated": {
+          "comparable_robust_z_pairs": 6,
+          "event_count": 4,
+          "first_event_score": 70,
+          "last_event_score": 70,
+          "maximum_score": 70,
+          "minimum_score": 70,
+          "robust_z_decrease_count": 0,
+          "score_decrease_count": 0,
+          "skipped_baseline_updates": 4
+        }
+      },
+      "events": [
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "always_policy_robust_z": {
+            "statistical_data_transfer_outlier": 11.15,
+            "statistical_request_velocity_outlier": 5.58
+          },
+          "always_policy_score": 70,
+          "always_policy_severity": "high",
+          "event_id": "evt-172ed40a-e4b5-45fa-9f6d-73fc1465838a",
+          "incident_id": "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c",
+          "risk_gated_policy_baseline_updated": false,
+          "risk_gated_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "risk_gated_policy_robust_z": {
+            "statistical_data_transfer_outlier": 11.15,
+            "statistical_request_velocity_outlier": 5.58
+          },
+          "risk_gated_policy_score": 70,
+          "risk_gated_policy_severity": "high",
+          "timestamp": "2026-01-05T23:00:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "always_policy_robust_z": {
+            "statistical_data_transfer_outlier": 9.31,
+            "statistical_request_velocity_outlier": 5.16
+          },
+          "always_policy_score": 70,
+          "always_policy_severity": "high",
+          "event_id": "evt-2adf90b2-0e51-40ba-a053-63a0674a5620",
+          "incident_id": "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c",
+          "risk_gated_policy_baseline_updated": false,
+          "risk_gated_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "risk_gated_policy_robust_z": {
+            "statistical_data_transfer_outlier": 11.44,
+            "statistical_request_velocity_outlier": 6.37
+          },
+          "risk_gated_policy_score": 70,
+          "risk_gated_policy_severity": "high",
+          "timestamp": "2026-01-05T23:02:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "always_policy_robust_z": {
+            "statistical_data_transfer_outlier": 7.89,
+            "statistical_request_velocity_outlier": 4.92
+          },
+          "always_policy_score": 50,
+          "always_policy_severity": "high",
+          "event_id": "evt-38e769a7-2fab-4a29-9c8b-1616375d546a",
+          "incident_id": "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c",
+          "risk_gated_policy_baseline_updated": false,
+          "risk_gated_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "risk_gated_policy_robust_z": {
+            "statistical_data_transfer_outlier": 11.68,
+            "statistical_request_velocity_outlier": 6.9
+          },
+          "risk_gated_policy_score": 70,
+          "risk_gated_policy_severity": "high",
+          "timestamp": "2026-01-05T23:04:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "always_policy_robust_z": {
+            "statistical_data_transfer_outlier": 6.82,
+            "statistical_request_velocity_outlier": 4.63
+          },
+          "always_policy_score": 50,
+          "always_policy_severity": "high",
+          "event_id": "evt-ebc07d27-664a-4134-8015-94f4738f4bcf",
+          "incident_id": "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c",
+          "risk_gated_policy_baseline_updated": false,
+          "risk_gated_policy_matched_signals": [
+            "statistical_request_velocity_outlier",
+            "statistical_data_transfer_outlier"
+          ],
+          "risk_gated_policy_robust_z": {
+            "statistical_data_transfer_outlier": 11.9,
+            "statistical_request_velocity_outlier": 7.31
+          },
+          "risk_gated_policy_score": 70,
+          "risk_gated_policy_severity": "high",
+          "timestamp": "2026-01-05T23:06:00+00:00"
+        }
+      ]
+    },
+    "failed_then_success": {
+      "contamination_indicators": {
+        "always": {
+          "comparable_robust_z_pairs": 0,
+          "event_count": 6,
+          "first_event_score": 0,
+          "last_event_score": 0,
+          "maximum_score": 0,
+          "minimum_score": 0,
+          "robust_z_decrease_count": 0,
+          "score_decrease_count": 0,
+          "skipped_baseline_updates": 0
+        },
+        "risk_gated": {
+          "comparable_robust_z_pairs": 0,
+          "event_count": 6,
+          "first_event_score": 0,
+          "last_event_score": 0,
+          "maximum_score": 0,
+          "minimum_score": 0,
+          "robust_z_decrease_count": 0,
+          "score_decrease_count": 0,
+          "skipped_baseline_updates": 0
+        }
+      },
+      "events": [
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-5cc810cf-48ae-4317-a794-f17e05cbba8e",
+          "incident_id": "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-03T03:05:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-b02424f2-0828-453b-93c8-251cc9f9b691",
+          "incident_id": "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-03T03:06:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-ffcfe598-d885-4502-b296-1207919d6a8a",
+          "incident_id": "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-03T03:07:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-f1ec1daf-904d-4e7c-9e6d-dc7c0939b942",
+          "incident_id": "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-03T03:08:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-759a0839-8c98-4609-9b52-4c906118ed08",
+          "incident_id": "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-03T03:09:00+00:00"
+        },
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-b76bd110-7961-4932-bbda-b905f8761908",
+          "incident_id": "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-03T03:11:00+00:00"
+        }
+      ]
+    },
+    "new_region_login": {
+      "events": [
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-63ce38b3-5132-4497-85c3-54d953eb69ad",
+          "incident_id": "inc-d078d4c0-f062-47f7-9ce2-c23211348081",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-02T02:15:00+00:00"
+        }
+      ]
+    },
+    "privilege_escalation": {
+      "events": [
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-eef4c24e-31b7-4b11-8b94-dd89d6ec50f3",
+          "incident_id": "inc-ee824ace-1914-41c5-af46-94ad120b97d0",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-04T01:40:00+00:00"
+        }
+      ]
+    },
+    "privileged_kubernetes_exec": {
+      "events": [
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-e172096d-6c5c-4443-9662-b78bb48dcf5d",
+          "incident_id": "inc-9dffc03d-fbc3-4b60-8842-14f73f4eef44",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-06T04:20:00+00:00"
+        }
+      ]
+    },
+    "unexpected_secret_access": {
+      "events": [
+        {
+          "always_policy_baseline_updated": true,
+          "always_policy_matched_signals": [],
+          "always_policy_robust_z": {},
+          "always_policy_score": 0,
+          "always_policy_severity": "low",
+          "event_id": "evt-ba10af80-c976-4344-a7b7-b58424564f0d",
+          "incident_id": "inc-69c8310c-92d0-470b-af73-69df6ba8473a",
+          "risk_gated_policy_baseline_updated": true,
+          "risk_gated_policy_matched_signals": [],
+          "risk_gated_policy_robust_z": {},
+          "risk_gated_policy_score": 0,
+          "risk_gated_policy_severity": "low",
+          "timestamp": "2026-01-04T22:10:00+00:00"
+        }
+      ]
+    }
+  }
+}

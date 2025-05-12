@@ -1,4 +1,4 @@
-# Statistical detection methodology (v0.3)
+# Statistical detection methodology (v0.3–v0.4)
 
 This document specifies how the Cloud Threat Anomaly Lab (CTAL) statistical detector
 turns a canonical `SecurityEvent` into a risk score, and how the benchmark evaluates it
@@ -191,25 +191,91 @@ Byte values are additionally preserved as raw integers in the machine-readable `
 block of each result, so a consumer never has to parse prose. Byte formatting is decimal
 (1000-based) and locale-independent.
 
-## 11. Sequential baseline updates
+## 11. Sequential baseline updates and update policies
 
-Events are processed in chronological order. For each event:
+Events are processed in chronological order. For each event, exactly in this order:
 
 1. Build the statistical projection.
 2. Select a baseline scope from **prior** observations only.
 3. Score the event.
-4. Emit the `DetectionResult`.
-5. **Only then** fold the event into the baseline.
+4. Decide, from the configured update policy and the score just produced, whether this
+   event may update the baseline.
+5. Emit the `DetectionResult`, which records the decision and its reason.
+6. **Only then**, and only if the decision was positive, fold the event into the baseline.
 
-Because step 5 always follows step 3, no future event can influence an earlier score. The
-baseline is never pre-fitted over the whole dataset, and labels never decide what enters
-it. Baseline state is created per `process()` call, so runs are independent and repeatable.
+Because scoring always precedes the update decision, the current event never influences
+its own score, and no future event can influence an earlier score. The baseline is never
+pre-fitted over the whole dataset, and labels never decide what enters it. Baseline state
+is created per `process()` call, so runs are independent and repeatable, and the policy
+configuration is fixed at engine construction and immutable during a run.
+
+Two update policies exist (`BaselineUpdatePolicy` in
+`src/ctal/detection/baseline_policy.py`):
+
+**`always`** (default). Step 4 always answers yes: every scored event updates the
+baseline, including alerting ones. This preserves the pre-policy behavior exactly and is
+what `ctal detect --detector statistical` does when no policy is given.
+
+**`risk_gated`** (experimental; CLI spelling `risk-gated`). Step 4 compares the event's
+statistical risk score with a configurable **baseline gate threshold**
+(`DEFAULT_BASELINE_GATE_THRESHOLD = 25`):
+
+- `risk_score < gate` — the event updates the baseline;
+- `risk_score >= gate` — the event is withheld from every numeric baseline.
+
+### Threshold semantics
+
+The gate threshold is validated as an integer from 0 through 100. A gate of 0 withholds
+every event (every score is `>= 0`); a gate of 100 withholds only score-100 events. The
+gate threshold is a **separate decision** from the alert threshold: the alert threshold
+controls which results are written as alerts, the gate threshold controls whether an
+event updates statistical history. They share a default of 25 but are configured
+independently (`--threshold` vs `--baseline-gate-threshold`).
+
+### Cold-start behavior
+
+Events without sufficient statistical history score 0. Under the risk-gated policy a
+score-0 event updates the baseline whenever the gate is greater than 0 — through the
+general rule, not a special case. There is no separate cold-start exception, and no
+label-based "trusted warm-up period": labels never influence what enters the baseline.
+
+### Event-level gate semantics
+
+The gate is **event-level, not per-metric**. Withholding an event withholds all of its
+metrics, so a perfectly normal request count on an event whose transfer volume alerted is
+also excluded from request-count history. This is a deliberate simplification with a real
+cost, not an optimization.
+
+### Update diagnostics
+
+Every statistical result records `baseline_update_policy`, `baseline_gate_threshold`,
+`baseline_updated`, and a deterministic `baseline_update_reason`. Statistical summaries
+report `baseline_updates_applied`, `baseline_updates_skipped`, and
+`baseline_update_rate`; the policy decision is counted for every processed event
+(applied + skipped always equals total events), and division is guarded so an empty run
+reports a rate of 0.0 rather than NaN. Rule-based results carry none of these fields and
+their serialized form is unchanged.
+
+### Why risk-gating is experimental, and the stale-baseline tradeoff
+
+The risk-gated policy is a hypothesis under measurement, not a recommendation:
+
+- **Stale baselines.** A genuine change in behavior that scores highly is never absorbed.
+  An actor whose legitimate volumes grow tenfold overnight will keep alerting forever,
+  because the baseline can never catch up.
+- **Self-referential gating.** The gate uses the detector's own score, so any scoring
+  blind spot is also a gating blind spot.
+- **Sub-gate ramping.** An attacker who keeps each step below the gate still walks the
+  baseline upward; the gate raises the cost of ramping, it does not eliminate it.
+- **Uncalibrated threshold.** The default gate of 25 is judgement, not calibration.
+
+The `ctal ablation` command exists to measure this tradeoff transparently; see
+[baseline-contamination-ablation.md](baseline-contamination-ablation.md).
 
 ## 12. Baseline contamination limitation
 
-**Every scored event enters the baseline, including alerting ones.** This milestone
-deliberately implements no quarantine, no alert-gating, and no delayed or approved
-baseline updates.
+**Under the default `always` policy, every scored event enters the baseline, including
+alerting ones.**
 
 The consequence is real, and it is visible in the bundled demo. The four
 `bulk_data_download` events *escalate* — 1.50 GB, 1.75 GB, 2.00 GB, 2.25 GB — yet their
@@ -228,9 +294,10 @@ who ramps up slowly can walk their own baseline upward until nothing they do is 
 outlier. This is the honest failure mode of naive online learning, reproduced here rather
 than hidden.
 
-This is the central weakness of naive online learning, and it is documented rather than
-hidden. Fixing it properly (quarantine, or scoring against a lagged baseline) is a
-separate design decision with its own failure modes, and is out of scope here.
+The risk-gated policy above reduces this specific score decay on the demo dataset (all
+four events score 70 and the transfer robust z rises from 11.15 to 11.90 when the attack
+events are withheld), but it carries its own failure modes and is not a general fix; see
+section 11 and the ablation document.
 
 Other known limitations:
 

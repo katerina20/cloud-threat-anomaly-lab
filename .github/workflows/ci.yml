@@ -33,6 +33,16 @@ jobs:
           --out reports/ci-statistical-alerts.jsonl
           --summary reports/ci-statistical-summary.json
           --threshold 25
+      - name: Smoke test statistical detector (risk-gated baseline policy)
+        run: >
+          ctal detect
+          --detector statistical
+          --baseline-policy risk-gated
+          --baseline-gate-threshold 25
+          --input datasets/ci-demo.jsonl
+          --out reports/ci-statistical-risk-gated-alerts.jsonl
+          --summary reports/ci-statistical-risk-gated-summary.json
+          --threshold 25
       - name: Smoke test benchmark
         run: >
           ctal benchmark
@@ -40,3 +50,11 @@ jobs:
           --out reports/ci-benchmark.json
           --markdown reports/ci-benchmark.md
           --threshold 25
+      - name: Smoke test baseline-policy ablation
+        run: >
+          ctal ablation
+          --input datasets/ci-demo.jsonl
+          --out reports/ci-baseline-ablation.json
+          --markdown reports/ci-baseline-ablation.md
+          --threshold 25
+          --baseline-gate-threshold 25
