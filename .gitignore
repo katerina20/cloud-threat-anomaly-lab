@@ -20,3 +20,4 @@ reports/local-*.md
 reports/ci-*.jsonl
 reports/ci-*.json
 reports/ci-*.md
+models/*.joblib

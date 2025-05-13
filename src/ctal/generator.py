@@ -381,7 +381,17 @@ def generate_dataset(
     days: int = 7,
     seed: int = 42,
     start: datetime | None = None,
+    include_scenarios: bool = True,
 ) -> list[SecurityEvent]:
+    """Generate a synthetic dataset, optionally without injected attacks.
+
+    With ``include_scenarios=False`` no attack scenarios are injected: every
+    event is normal activity (``is_anomaly=False``, ``scenario="normal"``, no
+    ``incident_id``). Ordinary failed and denied results still occur, because
+    they are part of normal activity. The normal events themselves are
+    identical to the default run for the same seed — scenario injection only
+    ever appends events.
+    """
     if days < 1:
         raise ValueError("days must be at least 1")
     rng = random.Random(seed)
@@ -391,7 +401,8 @@ def generate_dataset(
 
     profiles = build_profiles(user_count, rng)
     events = generate_normal_events(profiles, start, days, rng)
-    events = inject_scenarios(events, profiles, start, days, rng)
+    if include_scenarios:
+        events = inject_scenarios(events, profiles, start, days, rng)
     events.sort(key=lambda event: (event.timestamp, event.event_id))
     return events
 

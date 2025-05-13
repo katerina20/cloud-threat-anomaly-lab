@@ -50,7 +50,8 @@ GROUND_TRUTH_FIELDS: frozenset[str] = frozenset({"is_anomaly", "scenario", "inci
 #: Detector identifiers understood by the CLI and reports.
 DETECTOR_RULE = "rule"
 DETECTOR_STATISTICAL = "statistical"
-DETECTOR_NAMES: tuple[str, ...] = (DETECTOR_RULE, DETECTOR_STATISTICAL)
+DETECTOR_ISOLATION_FOREST = "isolation-forest"
+DETECTOR_NAMES: tuple[str, ...] = (DETECTOR_RULE, DETECTOR_STATISTICAL, DETECTOR_ISOLATION_FOREST)
 
 
 def severity_for_score(score: int) -> str:
@@ -176,6 +177,50 @@ class SignalContext:
 
 
 @dataclass(frozen=True, slots=True)
+class MLScoreContext:
+    """Machine-readable context behind one Isolation Forest result.
+
+    ``contextual_observations`` are analyst-facing hints derived from the
+    event's own novelty flags and simple training-baseline comparisons. They
+    are deliberately **not** feature importances or model attribution — an
+    Isolation Forest score cannot be exactly decomposed per feature here.
+    """
+
+    raw_anomaly_score: float
+    anomaly_percentile: float
+    tail_start_quantile: float
+    model_feature_schema_version: int
+    training_event_count: int
+    training_row_count: int
+    unknown_categorical_values: int
+    contextual_observations: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        from math import isfinite
+
+        if not isfinite(self.raw_anomaly_score):
+            raise ValueError("raw_anomaly_score must be finite")
+        if not 0.0 <= self.anomaly_percentile <= 1.0:
+            raise ValueError("anomaly_percentile must be between 0.0 and 1.0")
+        if not 0.0 < self.tail_start_quantile < 1.0:
+            raise ValueError("tail_start_quantile must be between 0.0 and 1.0 exclusive")
+        if self.unknown_categorical_values < 0:
+            raise ValueError("unknown_categorical_values must be non-negative")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "raw_anomaly_score": round(self.raw_anomaly_score, 6),
+            "anomaly_percentile": round(self.anomaly_percentile, 6),
+            "tail_start_quantile": self.tail_start_quantile,
+            "model_feature_schema_version": self.model_feature_schema_version,
+            "training_event_count": self.training_event_count,
+            "training_row_count": self.training_row_count,
+            "unknown_categorical_values": self.unknown_categorical_values,
+            "contextual_observations": list(self.contextual_observations),
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class DetectionResult:
     """A scored event with the rules and explanations that produced the score."""
 
@@ -202,6 +247,9 @@ class DetectionResult:
     baseline_gate_threshold: int | None = None
     baseline_updated: bool | None = None
     baseline_update_reason: str | None = None
+    #: Structured context for Isolation Forest results. None for rule-based and
+    #: statistical results, and then omitted from the serialized form.
+    ml: MLScoreContext | None = None
 
     def __post_init__(self) -> None:
         self.validate()
@@ -277,4 +325,6 @@ class DetectionResult:
             payload["baseline_gate_threshold"] = self.baseline_gate_threshold
             payload["baseline_updated"] = self.baseline_updated
             payload["baseline_update_reason"] = self.baseline_update_reason
+        if self.ml is not None:
+            payload["ml"] = self.ml.to_dict()
         return payload

@@ -12,9 +12,22 @@ from .detection.baseline_policy import (
     DEFAULT_BASELINE_GATE_THRESHOLD,
     policy_from_cli_name,
 )
-from .detection.models import DETECTOR_NAMES, DETECTOR_RULE, MAX_RISK_SCORE, MIN_RISK_SCORE
-from .evaluation import ablation_file, benchmark_file
+from .detection.models import (
+    DETECTOR_ISOLATION_FOREST,
+    DETECTOR_NAMES,
+    DETECTOR_RULE,
+    MAX_RISK_SCORE,
+    MIN_RISK_SCORE,
+)
+from .evaluation import ablation_file, benchmark_file, ml_benchmark_file
 from .generator import generate_dataset, write_jsonl
+
+
+#: Repeated wherever a model artifact is read or written.
+_TRUSTED_ARTIFACT_HELP = (
+    "Model artifacts use pickle-compatible serialization. "
+    "Load only artifacts from trusted sources."
+)
 
 
 def _threshold(value: str) -> int:
@@ -44,6 +57,43 @@ def _gate_threshold(value: str) -> int:
             f"{MAX_RISK_SCORE}, got {parsed}"
         )
     return parsed
+
+
+def _positive_int(value: str) -> int:
+    """argparse type for strictly positive integer options."""
+    try:
+        parsed = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected an integer, got {value!r}") from None
+    if parsed < 1:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {parsed}")
+    return parsed
+
+
+def _tail_quantile(value: str) -> float:
+    """argparse type for --tail-start-quantile; errors without a traceback."""
+    from .ml.calibration import validate_tail_start_quantile
+
+    try:
+        return validate_tail_start_quantile(float(value))
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"tail start quantile must be a number at least 0.5 and below 1.0, got {value!r}"
+        ) from None
+
+
+def _add_tail_quantile_argument(parser: argparse.ArgumentParser) -> None:
+    from .ml.calibration import DEFAULT_TAIL_START_QUANTILE
+
+    parser.add_argument(
+        "--tail-start-quantile",
+        type=_tail_quantile,
+        default=DEFAULT_TAIL_START_QUANTILE,
+        help=(
+            "Training-score percentile at which the calibrated risk mapping "
+            f"enters the alerting tail (0.5-0.999..., default {DEFAULT_TAIL_START_QUANTILE})."
+        ),
+    )
 
 
 def _add_gate_threshold_argument(parser: argparse.ArgumentParser) -> None:
@@ -85,6 +135,14 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("datasets/demo.jsonl"),
         help="Output JSONL path.",
+    )
+    generate.add_argument(
+        "--normal-only",
+        action="store_true",
+        help=(
+            "Generate only normal activity, with no injected attack scenarios. "
+            "Useful as a known-clean synthetic ML training baseline."
+        ),
     )
 
     detect = subparsers.add_parser(
@@ -134,6 +192,15 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     _add_gate_threshold_argument(detect)
+    detect.add_argument(
+        "--model",
+        type=Path,
+        default=None,
+        help=(
+            f"Trained model artifact ({DETECTOR_ISOLATION_FOREST} detector only; "
+            f"required for it). {_TRUSTED_ARTIFACT_HELP}"
+        ),
+    )
 
     benchmark = subparsers.add_parser(
         "benchmark",
@@ -199,6 +266,120 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     _add_gate_threshold_argument(ablation)
+
+    train = subparsers.add_parser(
+        "train",
+        help="Train an Isolation Forest model on a baseline dataset.",
+        description=(
+            "Train an unsupervised Isolation Forest on a synthetic baseline "
+            f"dataset. Requires the ML extra (scikit-learn). {_TRUSTED_ARTIFACT_HELP}"
+        ),
+    )
+    train.add_argument(
+        "--detector",
+        choices=(DETECTOR_ISOLATION_FOREST,),
+        default=DETECTOR_ISOLATION_FOREST,
+        help=f"Trainable detector (only {DETECTOR_ISOLATION_FOREST}).",
+    )
+    train.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="Training JSONL path containing SecurityEvent records; labels are ignored.",
+    )
+    train.add_argument(
+        "--model",
+        type=Path,
+        required=True,
+        help=f"Output path for the model artifact. {_TRUSTED_ARTIFACT_HELP}",
+    )
+    train.add_argument(
+        "--metadata",
+        type=Path,
+        default=None,
+        help=(
+            "Output path for human-readable JSON metadata "
+            "(default: <model>-metadata.json next to the model)."
+        ),
+    )
+    train.add_argument(
+        "--n-estimators",
+        type=_positive_int,
+        default=200,
+        help="Number of trees in the Isolation Forest (default 200).",
+    )
+    train.add_argument(
+        "--random-state",
+        type=int,
+        default=42,
+        help="Random seed for reproducible training (default 42).",
+    )
+    _add_tail_quantile_argument(train)
+
+    ml_benchmark = subparsers.add_parser(
+        "ml-benchmark",
+        help="Holdout benchmark: rule, statistical, and Isolation Forest detectors.",
+        description=(
+            "Train an Isolation Forest on a separate baseline dataset, freeze it, "
+            "then compare four detection methods on the same evaluation dataset. "
+            "Requires the ML extra (scikit-learn)."
+        ),
+    )
+    ml_benchmark.add_argument(
+        "--training-input",
+        type=Path,
+        required=True,
+        help="Training JSONL path for the Isolation Forest; labels are ignored.",
+    )
+    ml_benchmark.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        help="Evaluation JSONL path containing labeled SecurityEvent records.",
+    )
+    ml_benchmark.add_argument(
+        "--out",
+        type=Path,
+        default=Path("reports/ml-benchmark.json"),
+        help="JSON report output path.",
+    )
+    ml_benchmark.add_argument(
+        "--markdown",
+        type=Path,
+        default=Path("reports/ml-benchmark.md"),
+        help="Markdown report output path.",
+    )
+    ml_benchmark.add_argument(
+        "--threshold",
+        type=_threshold,
+        default=DEFAULT_ALERT_THRESHOLD,
+        help=(
+            f"Alert threshold applied to every method "
+            f"({MIN_RISK_SCORE}-{MAX_RISK_SCORE}, default {DEFAULT_ALERT_THRESHOLD})."
+        ),
+    )
+    ml_benchmark.add_argument(
+        "--n-estimators",
+        type=_positive_int,
+        default=200,
+        help="Number of trees in the Isolation Forest (default 200).",
+    )
+    ml_benchmark.add_argument(
+        "--random-state",
+        type=int,
+        default=42,
+        help="Random seed for reproducible training (default 42).",
+    )
+    _add_tail_quantile_argument(ml_benchmark)
+    ml_benchmark.add_argument(
+        "--model-out",
+        type=Path,
+        default=None,
+        help=(
+            "Optionally persist the trained model artifact to this path "
+            f"(none written by default). {_TRUSTED_ARTIFACT_HELP}"
+        ),
+    )
     return parser
 
 
@@ -209,6 +390,7 @@ def _run_generate(args: argparse.Namespace) -> None:
         days=args.days,
         seed=args.seed,
         start=start,
+        include_scenarios=not args.normal_only,
     )
     summary = write_jsonl(events, args.out)
     print(json.dumps({"output": str(args.out), **summary}, indent=2))
@@ -223,6 +405,7 @@ def _run_detect(args: argparse.Namespace) -> None:
         detector=args.detector,
         baseline_update_policy=policy_from_cli_name(args.baseline_policy),
         baseline_gate_threshold=args.baseline_gate_threshold,
+        model_path=args.model,
     )
     payload = {
         "input": str(args.input),
@@ -297,6 +480,87 @@ def _run_ablation(args: argparse.Namespace) -> None:
     print(json.dumps(payload, indent=2, sort_keys=True))
 
 
+def _run_train(args: argparse.Namespace) -> None:
+    # Imported lazily so every non-ML command works without scikit-learn.
+    from .detection.engine import read_events
+    from .ml.model import IsolationForestConfig, train_isolation_forest
+    from .ml.persistence import default_metadata_path, save_model_bundle, sha256_of_file
+
+    try:
+        config = IsolationForestConfig(
+            n_estimators=args.n_estimators,
+            random_state=args.random_state,
+            tail_start_quantile=args.tail_start_quantile,
+        )
+    except ValueError as exc:
+        raise DetectionInputError(f"invalid Isolation Forest configuration: {exc}") from exc
+
+    events = read_events(args.input)
+    training_sha256 = sha256_of_file(args.input)
+    bundle = train_isolation_forest(events, config, training_sha256=training_sha256)
+    metadata_path = args.metadata or default_metadata_path(args.model)
+    save_model_bundle(bundle, args.model, metadata_path)
+
+    payload = {
+        "detector": args.detector,
+        "input": str(args.input),
+        "model_output": str(args.model),
+        "metadata_output": str(metadata_path),
+        "training_sha256": training_sha256,
+        "total_events": bundle.training_event_count,
+        "training_rows": bundle.training_row_count,
+        "skipped_cold_start_rows": bundle.skipped_cold_start_count,
+        "actor_count": bundle.actor_count,
+        "feature_schema_version": bundle.feature_schema_version,
+        "model_format_version": bundle.model_format_version,
+        "configuration": bundle.config.to_dict(),
+    }
+    print(json.dumps(payload, indent=2, sort_keys=True))
+
+
+def _run_ml_benchmark(args: argparse.Namespace) -> None:
+    from .ml.model import IsolationForestConfig
+
+    try:
+        config = IsolationForestConfig(
+            n_estimators=args.n_estimators,
+            random_state=args.random_state,
+            tail_start_quantile=args.tail_start_quantile,
+        )
+    except ValueError as exc:
+        raise DetectionInputError(f"invalid Isolation Forest configuration: {exc}") from exc
+
+    report = ml_benchmark_file(
+        training_input_path=args.training_input,
+        input_path=args.input,
+        json_path=args.out,
+        markdown_path=args.markdown,
+        threshold=args.threshold,
+        config=config,
+        model_out=args.model_out,
+    )
+    detectors = report["detectors"]
+    assert isinstance(detectors, dict)
+    payload = {
+        "training_input": str(args.training_input),
+        "input": str(args.input),
+        "json_output": str(args.out),
+        "markdown_output": str(args.markdown),
+        "alert_threshold": args.threshold,
+        "detectors": {
+            name: {
+                "total_alerts": method["alert_summary"]["total_alerts"],
+                "precision": method["event_level"]["precision"],
+                "recall": method["event_level"]["recall"],
+                "incident_recall": method["incident_level"]["incident_recall"],
+                "scenario_recall": method["scenario_level"]["scenario_recall"],
+            }
+            for name, method in detectors.items()
+        },
+    }
+    print(json.dumps(payload, indent=2, sort_keys=True))
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -310,6 +574,10 @@ def main() -> None:
             _run_benchmark(args)
         elif args.command == "ablation":
             _run_ablation(args)
+        elif args.command == "train":
+            _run_train(args)
+        elif args.command == "ml-benchmark":
+            _run_ml_benchmark(args)
     except DetectionInputError as exc:
         parser.exit(2, f"ctal {args.command}: error: {exc}\n")
 

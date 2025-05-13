@@ -57,7 +57,9 @@ class DetectorSelectionTests(unittest.TestCase):
         )
 
     def test_unsupported_detector_exits_cleanly(self) -> None:
-        code, _, stderr = self._detect("--detector", "isolation-forest")
+        # isolation-forest became a real detector in v0.5, so an actually
+        # unsupported name stands in for it here.
+        code, _, stderr = self._detect("--detector", "autoencoder")
         self.assertEqual(code, 2)
         self.assertIn("--detector", stderr)
         self.assertNotIn("Traceback", stderr)

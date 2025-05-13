@@ -40,6 +40,16 @@ from .metrics import (
     evaluate_scenarios,
     safe_divide,
 )
+from .ml_benchmark import (
+    ML_BENCHMARK_DETECTORS,
+    ML_BENCHMARK_LABELS,
+    ML_BENCHMARK_LIMITATIONS,
+    ml_benchmark_file,
+    render_ml_benchmark_markdown,
+    run_ml_benchmark,
+    write_ml_benchmark_json,
+    write_ml_benchmark_markdown,
+)
 
 __all__ = [
     "ABLATION_LIMITATIONS",
@@ -47,6 +57,9 @@ __all__ = [
     "DETECTOR_LABELS",
     "EvaluationError",
     "LIMITATIONS",
+    "ML_BENCHMARK_DETECTORS",
+    "ML_BENCHMARK_LABELS",
+    "ML_BENCHMARK_LIMITATIONS",
     "NORMAL_SCENARIO",
     "POLICY_LABELS",
     "ablation_file",
@@ -58,14 +71,19 @@ __all__ = [
     "evaluate_events",
     "evaluate_incidents",
     "evaluate_scenarios",
+    "ml_benchmark_file",
     "render_ablation_markdown",
     "render_markdown",
+    "render_ml_benchmark_markdown",
     "round_floats",
     "run_ablation",
     "run_benchmark",
+    "run_ml_benchmark",
     "safe_divide",
     "write_ablation_json",
     "write_ablation_markdown",
     "write_benchmark_json",
     "write_benchmark_markdown",
+    "write_ml_benchmark_json",
+    "write_ml_benchmark_markdown",
 ]

@@ -1,0 +1,8 @@
+{
+  "anomaly_count": 0,
+  "event_count": 3252,
+  "normal_count": 3252,
+  "scenario_counts": {
+    "normal": 3252
+  }
+}

@@ -21,13 +21,18 @@ from ..detection.engine import (
     read_events,
     validate_threshold,
 )
-from ..detection.models import DETECTOR_NAMES, DETECTOR_RULE, DETECTOR_STATISTICAL
+from ..detection.models import DETECTOR_RULE, DETECTOR_STATISTICAL
 from ..detection.registry import build_detector
 from ..detection.statistical_baseline import MAX_BASELINE_SAMPLES, MIN_STATISTICAL_SAMPLES
 from ..detection.statistical_engine import ROBUST_Z_BANDS
 from ..schema import SecurityEvent
 from .metrics import evaluate_events, evaluate_incidents, evaluate_scenarios
 
+
+#: The detectors this benchmark compares. Deliberately excludes the Isolation
+#: Forest detector, which needs a separate training dataset and is benchmarked
+#: by ``ctal ml-benchmark`` instead.
+BENCHMARK_DETECTORS: tuple[str, ...] = (DETECTOR_RULE, DETECTOR_STATISTICAL)
 
 #: Display names for the report tables.
 DETECTOR_LABELS: dict[str, str] = {
@@ -119,7 +124,7 @@ def run_benchmark(
     events: Sequence[SecurityEvent],
     threshold: int = DEFAULT_ALERT_THRESHOLD,
     dataset_path: str | None = None,
-    detectors: Sequence[str] = DETECTOR_NAMES,
+    detectors: Sequence[str] = BENCHMARK_DETECTORS,
 ) -> dict[str, object]:
     """Benchmark every detector over one ordered event collection."""
     validate_threshold(threshold)

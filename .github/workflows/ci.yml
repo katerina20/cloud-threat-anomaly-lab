@@ -12,8 +12,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install package
-        run: python -m pip install -e .
+      - name: Install package with ML extra
+        run: python -m pip install -e ".[ml]"
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Smoke test generator
@@ -58,3 +58,69 @@ jobs:
           --markdown reports/ci-baseline-ablation.md
           --threshold 25
           --baseline-gate-threshold 25
+      - name: Generate CI normal-only training dataset
+        run: >
+          ctal generate
+          --users 12
+          --days 4
+          --seed 31415
+          --normal-only
+          --out datasets/ci-ml-training.jsonl
+      - name: Train Isolation Forest model (temporary path)
+        run: >
+          ctal train
+          --detector isolation-forest
+          --input datasets/ci-ml-training.jsonl
+          --model "$RUNNER_TEMP/ci-isolation-forest.joblib"
+          --metadata "$RUNNER_TEMP/ci-isolation-forest-metadata.json"
+          --n-estimators 100
+          --random-state 42
+          --tail-start-quantile 0.98
+      - name: Smoke test Isolation Forest detector
+        run: >
+          ctal detect
+          --detector isolation-forest
+          --model "$RUNNER_TEMP/ci-isolation-forest.joblib"
+          --input datasets/ci-demo.jsonl
+          --out reports/ci-isolation-forest-alerts.jsonl
+          --summary reports/ci-isolation-forest-summary.json
+          --threshold 25
+      - name: Smoke test ML holdout benchmark
+        run: >
+          ctal ml-benchmark
+          --training-input datasets/ci-ml-training.jsonl
+          --input datasets/ci-demo.jsonl
+          --out reports/ci-ml-benchmark.json
+          --markdown reports/ci-ml-benchmark.md
+          --threshold 25
+          --random-state 42
+          --tail-start-quantile 0.98
+      - name: Verify CI reports contain no NaN or Infinity
+        run: |
+          python - <<'EOF'
+          import json, math, pathlib
+
+          def walk(value):
+              if isinstance(value, dict):
+                  for item in value.values():
+                      yield from walk(item)
+              elif isinstance(value, list):
+                  for item in value:
+                      yield from walk(item)
+              else:
+                  yield value
+
+          for path in sorted(pathlib.Path("reports").glob("ci-*.json")):
+              for value in walk(json.loads(path.read_text(encoding="utf-8"))):
+                  if isinstance(value, float) and not math.isfinite(value):
+                      raise SystemExit(f"non-finite value in {path}")
+              print(f"OK {path}")
+          for path in sorted(pathlib.Path("reports").glob("ci-*.jsonl")):
+              for line in path.read_text(encoding="utf-8").splitlines():
+                  if not line.strip():
+                      continue
+                  for value in walk(json.loads(line)):
+                      if isinstance(value, float) and not math.isfinite(value):
+                          raise SystemExit(f"non-finite value in {path}")
+              print(f"OK {path}")
+          EOF

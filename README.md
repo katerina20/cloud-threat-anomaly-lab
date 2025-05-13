@@ -45,6 +45,17 @@ complementary transparent detectors, and benchmarks them reproducibly. It intent
 - Per-scenario score trajectories and contamination indicators
 - Default behavior unchanged: without the new flags, detection works exactly as before
 
+### v0.5 Isolation Forest with frozen holdout inference
+- Optional ML extra (`pip install 'cloud-threat-anomaly-lab[ml]'`, scikit-learn only)
+- Structurally label-free and identifier-free ML feature contract
+- `ctal generate --normal-only` for a known-clean synthetic training baseline
+- `ctal train` producing a versioned, hashed model bundle with JSON metadata
+- `ctal detect --detector isolation-forest --model ...` frozen holdout inference
+- Empirical percentile calibration onto the existing 0-100 risk scale
+- Contextual observations that are explicitly not exact model attribution
+- `ctal ml-benchmark` comparing four methods on the same evaluation dataset
+- Rule and statistical detection remain unchanged and dependency-free
+
 ## Included scenarios
 
 1. Login from a new region and unseen IP
@@ -256,17 +267,18 @@ it. Every statistical result records `baseline_updated` and a plain-English
 `baseline_update_reason`, and every statistical summary reports how many updates were
 applied and skipped.
 
-### Rule-based vs statistical
+### Rule-based vs statistical vs Isolation Forest
 
-The two detectors are complementary by design, not competing implementations:
+The three detectors are complementary by design, not competing implementations:
 
-| | Rule-based | Statistical |
-|---|---|---|
-| Asks | Does this match a known-bad pattern? | Is this unusual for this actor? |
-| Inputs | Categorical: IP, region, action, sensitivity, environment | Numeric: request velocity, transfer volume |
-| Needs history | 3 prior events (categorical rules only) | 8 prior observations |
-| Catches | Known attack shapes, even on a first event | Volume anomalies with no rule written for them |
-| Misses | Anything without a rule | Attacks that are quiet in both metrics |
+| | Rule-based | Statistical | Isolation Forest |
+|---|---|---|---|
+| Asks | Does this match a known-bad pattern? | Is this unusual for this actor? | Is this a global behavioral outlier versus a separate training baseline? |
+| Inputs | Categorical: IP, region, action, sensitivity, environment | Numeric: request velocity, transfer volume | Mixed vector: volumes, hour, categories, actor-relative novelty flags |
+| Needs history | 3 prior events (categorical rules only) | 8 prior observations | A separate training dataset (3 prior events per fitted actor row) |
+| Learning | None | None (descriptive statistics) | Unsupervised, trained once, frozen at inference |
+| Catches | Known attack shapes, even on a first event | Volume anomalies with no rule written for them | Unusual combinations no rule anticipates |
+| Misses | Anything without a rule | Attacks that are quiet in both metrics | Events resembling the training baseline; costs precision under distribution shift |
 
 ## Benchmarking
 
@@ -290,6 +302,125 @@ On the bundled demo dataset the two detectors have visibly different shapes — 
 detector finds more and produces a false positive; the statistical detector finds less and
 produces none. Neither is "better"; which trade-off you want depends on an operating
 context this benchmark does not model. See [reports/demo-benchmark.md](reports/demo-benchmark.md).
+
+## Isolation Forest detection (optional ML)
+
+The third detector is an unsupervised Isolation Forest, kept behind an optional
+dependency so the rest of CTAL stays standard-library only:
+
+```bash
+pip install -e ".[ml]"        # adds scikit-learn
+```
+
+Requesting ML functionality without the extra produces a clear installation message; no
+other command is affected.
+
+### 1. Generate a normal-only training baseline
+
+```bash
+ctal generate \
+  --users 40 \
+  --days 14 \
+  --seed 31415 \
+  --normal-only \
+  --out datasets/demo-ml-training.jsonl
+```
+
+`--normal-only` injects no attack scenarios: every event is labeled normal, with no
+incident IDs, while ordinary failed and denied activity still occurs. This creates a
+**known-clean synthetic baseline** for the demonstration — a luxury real deployments do
+not have. A real training baseline would be a period believed to be sufficiently clean,
+and may contain undetected threats.
+
+### 2. Train a model
+
+```bash
+ctal train \
+  --detector isolation-forest \
+  --input datasets/demo-ml-training.jsonl \
+  --model models/demo-isolation-forest.joblib \
+  --metadata models/demo-isolation-forest-metadata.json \
+  --n-estimators 200 \
+  --random-state 42 \
+  --tail-start-quantile 0.98
+```
+
+Training processes events chronologically, ignores all labels, builds per-actor novelty
+profiles from strictly prior events, skips each actor's first 3 cold-start rows from
+fitting (they still update the profile), and stores the sorted training anomaly-score
+distribution as the calibration reference. The bundle records the training file's
+SHA-256, both schema versions, and library versions.
+
+> **Model artifacts use pickle-compatible serialization. Load only artifacts from
+> trusted sources.** Model files are gitignored (`models/*.joblib`); only the JSON
+> metadata is human-readable.
+
+### 3. Run frozen holdout inference
+
+```bash
+ctal detect \
+  --detector isolation-forest \
+  --model models/demo-isolation-forest.joblib \
+  --input datasets/demo.jsonl \
+  --out reports/demo-isolation-forest-alerts.jsonl \
+  --summary reports/demo-isolation-forest-summary.json \
+  --threshold 25
+```
+
+Inference is **frozen holdout**, not online learning: evaluation events never update the
+model, the profile, or the calibration. Novelty flags are computed against the training
+profile only.
+
+### Percentile calibration
+
+Raw Isolation Forest scores are not probabilities and have no fixed scale. Each
+inference score is converted to its empirical percentile within the *training* score
+distribution, then mapped onto CTAL's 0-100 risk scale: percentiles below the tail-start
+quantile (default 0.98) stay under 25 (never alerting at the default threshold), the
+quantile itself maps to exactly 25, and percentile 1.0 maps to 100. **The result is an
+empirical calibration against the training baseline, not a probability that an event is
+malicious.**
+
+### Contextual observations, not attribution
+
+Isolation Forest scores are produced by an ensemble of randomized trees and cannot be
+exactly decomposed per feature here. Each ML alert therefore carries one primary reason
+("Isolation Forest classified this event in the calibrated anomaly tail: 99.4th
+percentile relative to the training baseline.") plus up to three deterministic
+**contextual observations** (unseen IP/region/action/resource for this actor, unusually
+large volume versus the training median, auth failures present, rare training hour).
+These help an analyst inspect the event; they do not prove which features drove the
+score, and they are not feature importances or SHAP values.
+
+### 4. Holdout benchmark
+
+```bash
+ctal ml-benchmark \
+  --training-input datasets/demo-ml-training.jsonl \
+  --input datasets/demo.jsonl \
+  --out reports/demo-ml-benchmark.json \
+  --markdown reports/demo-ml-benchmark.md \
+  --threshold 25 \
+  --random-state 42 \
+  --tail-start-quantile 0.98
+```
+
+This trains a fresh model in memory (no artifact is written unless `--model-out` is
+given) and compares four methods on the same evaluation events: rule, statistical
+always, statistical risk-gated, and Isolation Forest.
+
+On the bundled demo the shapes differ sharply. The rule detector finds 12 alerts at
+91.7% precision and detects all 6 scenarios. The statistical detectors find the 4 bulk
+downloads with perfect precision and nothing else. The Isolation Forest reaches the same
+event recall as the rules (78.6%: it catches the bulk downloads, the failed-then-success
+burst, and the secret access) — but at 6.6% precision, because 156 normal events also
+land in its calibrated tail. That is largely honest distribution shift: the evaluation
+world was generated with a different seed and population than the training baseline, so
+many actors legitimately differ from their training profiles. It misses the three
+single-event categorical scenarios the rules catch instantly (their percentiles land
+just below the tail). Neither approach is universally better; see
+[reports/demo-ml-benchmark.md](reports/demo-ml-benchmark.md) and
+[docs/isolation-forest-methodology.md](docs/isolation-forest-methodology.md).
 
 ## Baseline-policy ablation
 
@@ -350,6 +481,12 @@ These are transparent baselines, not a production SIEM:
 - Actors are compared only with their own past, never with peer groups.
 - New IPs are compared as plain strings, with no subnet, ASN, geo, or VPN awareness.
 - No allowlists, suppression, deduplication, or tuning surface.
+- The Isolation Forest risk score is an empirical percentile calibration against a
+  synthetic normal-only training baseline — not a probability of malice — and its
+  tail-start quantile (0.98) is a design parameter, not a calibrated value.
+- Frozen ML inference does not adapt to legitimate behavioral drift, and its contextual
+  observations are analyst hints, not exact model attribution.
+- ML model artifacts are pickle-compatible; load only artifacts from trusted sources.
 - Benchmarked on synthetic data only. The labels are the generator's opinion, so these
   numbers say nothing about real-world precision or recall.
 
@@ -393,10 +530,16 @@ These are transparent baselines, not a production SIEM:
 ### v0.4 — Detection quality
 - ~~Configurable baseline update policies (always, risk-gated)~~ (shipped)
 - ~~Reproducible baseline-policy ablation with contamination indicators~~ (shipped)
+
+### v0.5 — Unsupervised ML detection
+- ~~Isolation Forest with frozen holdout inference~~ (shipped)
+- ~~Normal-only training data generation~~ (shipped)
+- ~~Empirical percentile calibration and four-method holdout benchmark~~ (shipped)
 - Cross-event and session correlation
 - Peer-group baselines
-- Isolation Forest
-- Threshold calibration per detector (including empirical gate-threshold calibration)
+- Threshold calibration per detector (including empirical gate- and tail-quantile
+  calibration)
+- Training/evaluation actor-population alignment study for the ML detector
 
 ### v0.5 — Analyst experience
 - Streamlit dashboard

@@ -41,6 +41,7 @@ from .engine import (
     write_summary,
 )
 from .models import (
+    DETECTOR_ISOLATION_FOREST,
     DETECTOR_NAMES,
     DETECTOR_RULE,
     DETECTOR_STATISTICAL,
@@ -50,6 +51,7 @@ from .models import (
     SEVERITY_ORDER,
     DetectionResult,
     EventFeatures,
+    MLScoreContext,
     SignalContext,
     StatisticalFeatures,
     severity_for_score,
@@ -79,6 +81,8 @@ __all__ = [
     "BaselineUpdatePolicy",
     "CLI_POLICY_NAMES",
     "DEFAULT_BASELINE_GATE_THRESHOLD",
+    "DETECTOR_ISOLATION_FOREST",
+    "MLScoreContext",
     "ActorBaseline",
     "BaselineSelection",
     "BaselineStore",
