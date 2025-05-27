@@ -131,15 +131,13 @@ class RuleBasedDetectionEngine:
 # --------------------------------------------------------------------------
 
 
-def read_events(input_path: Path) -> list[SecurityEvent]:
-    """Load and validate SecurityEvent objects from a JSONL file."""
-    try:
-        text = input_path.read_text(encoding="utf-8")
-    except FileNotFoundError as exc:
-        raise DetectionInputError(f"input file not found: {input_path}") from exc
-    except OSError as exc:
-        raise DetectionInputError(f"could not read input file {input_path}: {exc}") from exc
+def parse_events_text(text: str, source: str = "input") -> list[SecurityEvent]:
+    """Parse and validate SecurityEvent JSONL from an in-memory string.
 
+    ``source`` labels error messages (a file path, or e.g. "upload"). This is
+    the single JSONL validation path: file- and upload-based loading both go
+    through it.
+    """
     events: list[SecurityEvent] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
         stripped = line.strip()
@@ -149,21 +147,32 @@ def read_events(input_path: Path) -> list[SecurityEvent]:
             payload = json.loads(stripped)
         except json.JSONDecodeError as exc:
             raise DetectionInputError(
-                f"{input_path}:{line_number}: invalid JSON ({exc.msg})"
+                f"{source}:{line_number}: invalid JSON ({exc.msg})"
             ) from exc
         if not isinstance(payload, dict):
             raise DetectionInputError(
-                f"{input_path}:{line_number}: expected a JSON object, got {type(payload).__name__}"
+                f"{source}:{line_number}: expected a JSON object, got {type(payload).__name__}"
             )
         try:
             events.append(SecurityEvent(**payload))
         except TypeError as exc:
             raise DetectionInputError(
-                f"{input_path}:{line_number}: event does not match the SecurityEvent schema ({exc})"
+                f"{source}:{line_number}: event does not match the SecurityEvent schema ({exc})"
             ) from exc
         except ValueError as exc:
-            raise DetectionInputError(f"{input_path}:{line_number}: invalid event ({exc})") from exc
+            raise DetectionInputError(f"{source}:{line_number}: invalid event ({exc})") from exc
     return events
+
+
+def read_events(input_path: Path) -> list[SecurityEvent]:
+    """Load and validate SecurityEvent objects from a JSONL file."""
+    try:
+        text = input_path.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise DetectionInputError(f"input file not found: {input_path}") from exc
+    except OSError as exc:
+        raise DetectionInputError(f"could not read input file {input_path}: {exc}") from exc
+    return parse_events_text(text, source=str(input_path))
 
 
 def write_alerts(alerts: Iterable[DetectionResult], output_path: Path) -> int:

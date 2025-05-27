@@ -59,6 +59,17 @@ def _gate_threshold(value: str) -> int:
     return parsed
 
 
+def _port(value: str) -> int:
+    """argparse type for --port; reports errors without a traceback."""
+    try:
+        parsed = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"port must be an integer, got {value!r}") from None
+    if not 1 <= parsed <= 65535:
+        raise argparse.ArgumentTypeError(f"port must be between 1 and 65535, got {parsed}")
+    return parsed
+
+
 def _positive_int(value: str) -> int:
     """argparse type for strictly positive integer options."""
     try:
@@ -380,6 +391,59 @@ def build_parser() -> argparse.ArgumentParser:
             f"(none written by default). {_TRUSTED_ARTIFACT_HELP}"
         ),
     )
+
+    dashboard = subparsers.add_parser(
+        "dashboard",
+        help="Launch the local Streamlit investigation dashboard.",
+        description=(
+            "Launch the local Streamlit investigation dashboard. Requires the UI "
+            "extra (streamlit, plotly): pip install 'cloud-threat-anomaly-lab[ui]'. "
+            f"{_TRUSTED_ARTIFACT_HELP}"
+        ),
+    )
+    dashboard.add_argument(
+        "--demo",
+        action="store_true",
+        help="Open in demo mode, using the committed synthetic demo artifacts.",
+    )
+    dashboard.add_argument(
+        "--model",
+        type=Path,
+        default=None,
+        help=(
+            "Trusted server-local Isolation Forest model artifact enabling live "
+            f"ML analysis. {_TRUSTED_ARTIFACT_HELP}"
+        ),
+    )
+    dashboard.add_argument(
+        "--demo-root",
+        type=Path,
+        default=None,
+        help="Repository root containing the committed demo artifacts.",
+    )
+    dashboard.add_argument(
+        "--port",
+        type=_port,
+        default=8501,
+        help="Streamlit server port (default 8501).",
+    )
+    dashboard.add_argument(
+        "--address",
+        type=str,
+        default="localhost",
+        help="Streamlit bind address (default localhost).",
+    )
+    dashboard.add_argument(
+        "--headless",
+        action="store_true",
+        help="Run without opening a browser window.",
+    )
+    dashboard.add_argument(
+        "--max-upload-mb",
+        type=_positive_int,
+        default=25,
+        help="Maximum accepted upload size in megabytes (default 25).",
+    )
     return parser
 
 
@@ -561,6 +625,23 @@ def _run_ml_benchmark(args: argparse.Namespace) -> None:
     print(json.dumps(payload, indent=2, sort_keys=True))
 
 
+def _run_dashboard(args: argparse.Namespace) -> None:
+    # Imported lazily so every non-dashboard command works without the UI extra.
+    from .dashboard.launcher import launch_dashboard
+
+    exit_code = launch_dashboard(
+        demo=args.demo,
+        model_path=args.model,
+        demo_root=args.demo_root,
+        port=args.port,
+        address=args.address,
+        headless=args.headless,
+        max_upload_mb=args.max_upload_mb,
+    )
+    if exit_code != 0:
+        raise SystemExit(exit_code)
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -578,6 +659,8 @@ def main() -> None:
             _run_train(args)
         elif args.command == "ml-benchmark":
             _run_ml_benchmark(args)
+        elif args.command == "dashboard":
+            _run_dashboard(args)
     except DetectionInputError as exc:
         parser.exit(2, f"ctal {args.command}: error: {exc}\n")
 

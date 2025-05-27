@@ -12,8 +12,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install package with ML extra
-        run: python -m pip install -e ".[ml]"
+      - name: Install package with ML and UI extras
+        run: python -m pip install -e ".[ml,ui]"
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Smoke test generator
@@ -95,6 +95,55 @@ jobs:
           --threshold 25
           --random-state 42
           --tail-start-quantile 0.98
+      - name: Verify dashboard package imports and core imports stay lazy
+        run: |
+          python - <<'EOF'
+          import subprocess, sys
+
+          probe = (
+              "import sys\n"
+              "import ctal, ctal.detection, ctal.evaluation, ctal.ml, ctal.dashboard\n"
+              "import ctal.dashboard.launcher, ctal.dashboard.service, ctal.dashboard.charts\n"
+              "import ctal.__main__\n"
+              "for banned in ('streamlit', 'plotly', 'pandas', 'sklearn', 'numpy', 'joblib'):\n"
+              "    assert banned not in sys.modules, banned + ' imported eagerly'\n"
+              "print('core imports are lazy')\n"
+          )
+          subprocess.run([sys.executable, "-c", probe], check=True)
+          EOF
+      - name: Dashboard demo smoke test (Streamlit AppTest)
+        env:
+          CTAL_DASHBOARD_DEMO: "1"
+          CTAL_DEMO_ROOT: ${{ github.workspace }}
+        run: |
+          python - <<'EOF'
+          import json, math
+          from streamlit.testing.v1 import AppTest
+
+          from ctal.dashboard.demo import load_demo_data
+          from ctal.dashboard.exports import alerts_to_jsonl, dataset_summary_to_json
+          from ctal.dashboard.launcher import app_path
+          from ctal.dashboard.models import AnalysisMethod
+          from ctal.dashboard.service import summarize_dataset
+
+          at = AppTest.from_file(str(app_path()), default_timeout=180)
+          at.run()
+          assert not at.exception, [str(e.value) for e in at.exception]
+          assert len(at.tabs) == 6
+          print("dashboard demo smoke test passed")
+
+          # Dashboard exports must contain no NaN or Infinity.
+          demo = load_demo_data()
+          payloads = [dataset_summary_to_json(summarize_dataset(demo.events))]
+          payloads.append(alerts_to_jsonl(demo.alert_rows[AnalysisMethod.ISOLATION_FOREST]))
+          for payload in payloads:
+              text = payload.decode("utf-8")
+              assert "NaN" not in text and "Infinity" not in text
+              for line in text.splitlines():
+                  if line.strip() and line.lstrip().startswith("{"):
+                      json.loads(line)
+          print("dashboard exports contain no NaN or Infinity")
+          EOF
       - name: Verify CI reports contain no NaN or Infinity
         run: |
           python - <<'EOF'

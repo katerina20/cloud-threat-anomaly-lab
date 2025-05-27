@@ -24,6 +24,10 @@ classifiers = [
 ml = [
   "scikit-learn>=1.4,<2.0",
 ]
+ui = [
+  "streamlit>=1.40,<2.0",
+  "plotly>=5.24,<7.0",
+]
 
 [project.scripts]
 ctal = "ctal.__main__:main"

@@ -56,6 +56,17 @@ complementary transparent detectors, and benchmarks them reproducibly. It intent
 - `ctal ml-benchmark` comparing four methods on the same evaluation dataset
 - Rule and statistical detection remain unchanged and dependency-free
 
+### v0.6 local investigation dashboard
+- Optional UI extra (`pip install 'cloud-threat-anomaly-lab[ui]'`, Streamlit + Plotly)
+- `ctal dashboard` launcher with demo and analyze modes
+- In-memory JSONL upload validated through the existing SecurityEvent schema
+- Rule, statistical (both baseline policies), and trusted-model Isolation Forest analysis
+- Overview metrics, filterable alert table, alert detail, and activity timeline
+- Committed four-method benchmark and baseline-ablation visualizations
+- JSONL, CSV, and JSON exports generated in memory
+- Privacy-by-design messaging and trusted-model-artifact handling
+- A local analysis and demonstration tool — deliberately not a SIEM
+
 ## Included scenarios
 
 1. Login from a new region and unseen IP
@@ -422,6 +433,57 @@ just below the tail). Neither approach is universally better; see
 [reports/demo-ml-benchmark.md](reports/demo-ml-benchmark.md) and
 [docs/isolation-forest-methodology.md](docs/isolation-forest-methodology.md).
 
+## Investigation dashboard (optional UI)
+
+A local Streamlit dashboard for exploring events, alerts, explanations, and the
+committed benchmarks:
+
+```bash
+pip install -e ".[ui]"        # streamlit + plotly
+ctal dashboard --demo         # explore the committed synthetic demo artifacts
+```
+
+To enable live Isolation Forest analysis, point the dashboard at a **trusted,
+server-local** model artifact (the browser can never upload a model):
+
+```bash
+pip install -e ".[ui,ml]"
+ctal train --detector isolation-forest \
+  --input datasets/demo-ml-training.jsonl \
+  --model models/local-isolation-forest.joblib
+ctal dashboard --model models/local-isolation-forest.joblib
+```
+
+> Model artifacts use pickle-compatible serialization. Load only artifacts from
+> trusted sources.
+
+**Demo mode** presents the committed demo dataset and precomputed reports — rule,
+statistical (both baseline policies), and Isolation Forest alerts, the four-method
+holdout benchmark, and the baseline-policy ablation — with no binary model required.
+
+**Analyze mode** accepts one JSONL upload, validates it in memory against the
+`SecurityEvent` schema (default limit 25 MB, configurable with `--max-upload-mb`), and
+runs the existing detectors on it. Uploaded files carry no trusted ground truth, so the
+dashboard shows only operational comparisons there (alert counts, severities, scores) —
+never precision or recall.
+
+**Privacy:** analysis runs locally in the Streamlit process; CTAL makes no external
+network calls of its own and does not intentionally persist uploaded event content. Do
+not upload credentials, secrets, personal data, employer data, or client data.
+
+The benchmark view repeats the committed reports' caveats: the Isolation Forest matched
+rule-based *event-level* recall in the demo but not incident or scenario recall, and its
+precision was substantially lower under the cross-population synthetic holdout
+distribution shift. No method is presented as generally superior.
+
+Full guide: [docs/dashboard-guide.md](docs/dashboard-guide.md).
+
+### Screenshots
+
+Screenshots of the demo-mode dashboard will live in
+[docs/screenshots/](docs/screenshots/) (placeholder for now; only committed synthetic
+demo content will ever be captured there).
+
 ## Baseline-policy ablation
 
 `ctal ablation` runs the statistical detector twice on the same events — once per
@@ -535,20 +597,18 @@ These are transparent baselines, not a production SIEM:
 - ~~Isolation Forest with frozen holdout inference~~ (shipped)
 - ~~Normal-only training data generation~~ (shipped)
 - ~~Empirical percentile calibration and four-method holdout benchmark~~ (shipped)
+
+### v0.6 — Analyst experience
+- ~~Local Streamlit investigation dashboard (`ctal dashboard`)~~ (shipped)
+- ~~In-memory upload analysis and exports~~ (shipped)
+- Dashboard screenshots from the committed synthetic demo
 - Cross-event and session correlation
 - Peer-group baselines
 - Threshold calibration per detector (including empirical gate- and tail-quantile
   calibration)
 - Training/evaluation actor-population alignment study for the ML detector
 
-### v0.5 — Analyst experience
-- Streamlit dashboard
-- File upload and filters
-- Severity distribution
-- Incident timeline
-- Exportable findings
-
-### v0.6 — Adapters and privacy
+### v0.7 — Adapters and privacy
 - AWS CloudTrail adapter
 - Kubernetes audit-log adapter
 - PII masking
