@@ -37,8 +37,10 @@ their only legitimate use.
 
 ## Sequential baselines
 
-The engine sorts events chronologically (by timestamp, then `event_id` as a stable
-tiebreak) and then, for each event:
+The engine orders events by CTAL's shared ordering contract — by timestamp, preserving
+original input order for exact timestamp ties; arbitrary event identifiers never
+determine processing order (see "Event ordering" in the README) — and then, for each
+event:
 
 1. reads the actor's baseline **as it stands before this event**;
 2. evaluates every rule against `(features, baseline)`;

@@ -7,6 +7,7 @@ already-produced results, so filter interactions never re-run a detector.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Sequence
 
 from ..detection.models import SEVERITY_ORDER
@@ -82,17 +83,33 @@ def sort_alerts(
     by: str = SORT_BY_TIMESTAMP,
     descending: bool = False,
 ) -> list[AlertRow]:
-    """Deterministic ordering with (timestamp, event_id) as the tie-break."""
+    """Stable ordering that never uses event_id as a tie-breaker.
+
+    Timestamp sorting: rows sharing a timestamp keep their current relative
+    (source) order in both directions — descending sorting descends by
+    timestamp *group* while preserving each group's original order, rather
+    than reversing the whole list.
+
+    Score sorting: primary key is the risk score (ascending or descending),
+    the secondary key is always the ascending timestamp, and rows tied on
+    both preserve their current source order.
+    """
     if by not in SORT_FIELDS:
         raise ValueError(f"unsupported sort field {by!r}; choose one of: {SORT_FIELDS}")
+
+    def moment(row: AlertRow) -> datetime:
+        return datetime.fromisoformat(row.timestamp)
+
+    # Stable sorts throughout: equal keys always retain the input order.
+    chronological = sorted(rows, key=moment)
     if by == SORT_BY_SCORE:
-        if descending:
-            key = lambda row: (-row.risk_score, row.timestamp, row.event_id)  # noqa: E731
-        else:
-            key = lambda row: (row.risk_score, row.timestamp, row.event_id)  # noqa: E731
-        return sorted(rows, key=key)
-    ordered = sorted(rows, key=lambda row: (row.timestamp, row.event_id))
-    return list(reversed(ordered)) if descending else ordered
+        return sorted(
+            chronological,
+            key=lambda row: -row.risk_score if descending else row.risk_score,
+        )
+    if descending:
+        return sorted(chronological, key=moment, reverse=True)
+    return chronological
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,7 +128,11 @@ def filter_events(
     events: Sequence[SecurityEvent],
     filters: EventFilters,
 ) -> list[SecurityEvent]:
-    """Events satisfying every provided criterion, in chronological order."""
+    """Events satisfying every provided criterion, in stable chronological order.
+
+    Events sharing a timestamp keep their input order; event_id never breaks
+    ties.
+    """
     selected = []
     for event in events:
         if filters.actor_id is not None and event.actor_id != filters.actor_id:
@@ -127,4 +148,4 @@ def filter_events(
         if filters.end_timestamp is not None and event.timestamp > filters.end_timestamp:
             continue
         selected.append(event)
-    return sorted(selected, key=lambda event: (event.timestamp, event.event_id))
+    return sorted(selected, key=lambda event: datetime.fromisoformat(event.timestamp))

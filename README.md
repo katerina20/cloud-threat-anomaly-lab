@@ -160,6 +160,19 @@ The default threshold of 25 reports `medium` and above.
 }
 ```
 
+### Event ordering
+
+**CTAL processes events by timestamp and preserves original input order for exact
+timestamp ties. Arbitrary event identifiers do not determine behavioral baseline
+order.** One shared utility (`stable_chronological_order`) implements this contract for
+every detector, ML training, evaluation, and the dashboard, so changing UUID values can
+never change any score, baseline, novelty feature, or result order.
+
+For exact timestamp ties, source-row order is treated as the available ordering signal.
+Changing source-row order may affect sequential behavioral analysis — that is a defined
+property, not an accident: two events at the same instant have no other honest ordering
+evidence.
+
 ### Sequential baselines
 
 The engine processes events in chronological order and keeps a per-actor baseline of

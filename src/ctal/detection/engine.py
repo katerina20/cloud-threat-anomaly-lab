@@ -43,9 +43,23 @@ def validate_threshold(threshold: int) -> int:
     return threshold
 
 
-def chronological_key(event: SecurityEvent) -> tuple[datetime, str]:
-    """Sort key giving a stable chronological order for any detector."""
-    return datetime.fromisoformat(event.timestamp), event.event_id
+def stable_chronological_order(events: Iterable[SecurityEvent]) -> list[SecurityEvent]:
+    """CTAL's single chronological ordering contract, shared by every detector.
+
+    Events are ordered by parsed timestamp; events with **identical** timestamps
+    keep their original input order (Python's sort is stable). Arbitrary
+    identifiers (``event_id``), ground-truth fields, actor identity, and actions
+    never influence processing order, so changing UUID values can never change
+    sequential behavior.
+
+    For exact timestamp ties, source order is the only available ordering
+    signal: deliberately reordering tied source rows is a semantic input change
+    and may legitimately change sequential behavioral analysis.
+
+    The input is materialized exactly once, events are never mutated, and the
+    result is a new list.
+    """
+    return sorted(events, key=lambda event: datetime.fromisoformat(event.timestamp))
 
 
 def select_alerts(
@@ -90,7 +104,7 @@ class RuleBasedDetectionEngine:
         baseline_store = BaselineStore()
         results: list[DetectionResult] = []
 
-        for event in sorted(events, key=chronological_key):
+        for event in stable_chronological_order(events):
             features = EventFeatures.from_event(event)
             score, matched_rules, reasons = self.score_event(features, baseline_store)
             results.append(

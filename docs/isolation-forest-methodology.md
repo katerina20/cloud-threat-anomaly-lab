@@ -54,8 +54,9 @@ features, fitted scores, calibration, and inference results.
 
 High-cardinality identifiers are excluded from the model vector:
 
-- `event_id` — never used (except as the standard chronological tie-break shared by
-  every CTAL detector);
+- `event_id` — never used, not even as an ordering tie-break: CTAL orders events by
+  timestamp and preserves original input order for exact ties (see "Event ordering" in
+  the README);
 - `actor_id` — used only as the key of the behavioral profile;
 - `source_ip` and `resource_id` — reduced to actor-relative 0/1 novelty flags;
 - `source_region` — enters only through its novelty flag, never as a categorical value;
@@ -82,7 +83,8 @@ NaN, no infinity. Any change to fields, order, or semantics bumps
 
 ## 6. Chronological training-profile construction
 
-Training events are sorted chronologically. For each event, in order:
+Training events are ordered by the shared contract (timestamp, preserving input order
+for exact ties — never event identifiers). For each event, in order:
 
 1. compute the novelty flags against the actor's **prior** training observations only;
 2. build the feature record;

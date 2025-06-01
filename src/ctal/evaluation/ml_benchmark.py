@@ -22,7 +22,7 @@ from ..detection.engine import (
     DEFAULT_ALERT_THRESHOLD,
     RuleBasedDetectionEngine,
     build_summary,
-    chronological_key,
+    stable_chronological_order,
     read_events,
     validate_threshold,
 )
@@ -155,6 +155,9 @@ def _example_alerts(
 ) -> list[dict[str, object]]:
     """The strongest ML alerts, deterministically ordered."""
     alerts = [result for result in results if result.risk_score >= threshold]
+    # Identity-based ranking for report presentation only — this selects which
+    # example alerts appear, it is not chronological processing, and it keeps
+    # the committed report exactly reproducible.
     alerts.sort(key=lambda result: (-result.risk_score, result.event_id))
     examples: list[dict[str, object]] = []
     for result in alerts[:limit]:
@@ -240,7 +243,7 @@ def run_ml_benchmark(
 ) -> dict[str, object]:
     """Benchmark all four methods on one ordered evaluation collection."""
     validate_threshold(threshold)
-    ordered = sorted(evaluation_events, key=chronological_key)
+    ordered = stable_chronological_order(evaluation_events)
 
     detectors: dict[str, dict[str, object]] = {
         method: benchmark_method(method, ordered, threshold, bundle)

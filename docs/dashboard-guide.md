@@ -97,8 +97,12 @@ precomputed Isolation Forest demo results remain available in demo mode.
 
 Alerts filter by minimum severity, score range, actor, action, environment, resource
 type, resource sensitivity, result, source region, matched rule/signal, and time range;
-sorting is ascending/descending by timestamp or score with a deterministic
-`(timestamp, event_id)` tie-break. The timeline filters by actor, environment, resource
+sorting is ascending/descending by timestamp or score. Ordering follows CTAL's shared
+contract (see "Event ordering" in the README): rows sharing a timestamp keep their
+source order in both directions — descending sorting descends by timestamp group
+without reversing tied rows — and score sorting uses the ascending timestamp as its
+secondary key, preserving source order for full ties. Event identifiers never break
+ties, so changing UUIDs never reorders tables, timelines, or exports. The timeline filters by actor, environment, resource
 type, action, alerts-only, and time range. Filtering always operates on already-produced
 results — changing a filter never re-runs a detector.
 

@@ -27,7 +27,7 @@ from .baseline_policy import (
 )
 from .engine import (
     DEFAULT_ALERT_THRESHOLD,
-    chronological_key,
+    stable_chronological_order,
     select_alerts,
     validate_threshold,
 )
@@ -230,7 +230,7 @@ class StatisticalDetectionEngine:
         store = self._new_store()
         results: list[DetectionResult] = []
 
-        for event in sorted(events, key=chronological_key):
+        for event in stable_chronological_order(events):
             features = StatisticalFeatures.from_event(event)
             matches = evaluate_signals(features, store, self._specs)
             score = aggregate_score(matches)

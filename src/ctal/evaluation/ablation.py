@@ -31,7 +31,7 @@ from ..detection.baseline_policy import (
 from ..detection.engine import (
     DEFAULT_ALERT_THRESHOLD,
     build_summary,
-    chronological_key,
+    stable_chronological_order,
     read_events,
     validate_threshold,
 )
@@ -278,7 +278,7 @@ def run_ablation(
     """Compare the baseline update policies over one ordered event collection."""
     validate_threshold(threshold)
     validate_gate_threshold(gate_threshold)
-    ordered = sorted(events, key=chronological_key)
+    ordered = stable_chronological_order(events)
 
     policies: dict[str, dict[str, object]] = {}
     results_by_policy: dict[str, list[DetectionResult]] = {}

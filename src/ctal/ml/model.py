@@ -19,7 +19,7 @@ from typing import Any, Iterable, Sequence
 from ..detection.engine import (
     DEFAULT_ALERT_THRESHOLD,
     DetectionInputError,
-    chronological_key,
+    stable_chronological_order,
     select_alerts,
     validate_threshold,
 )
@@ -424,7 +424,7 @@ class IsolationForestDetectionEngine:
     def process(self, events: Iterable[SecurityEvent]) -> list[DetectionResult]:
         """Return one DetectionResult per event, in chronological order."""
         bundle = self.bundle
-        ordered = sorted(events, key=chronological_key)
+        ordered = stable_chronological_order(events)
         records = extract_inference_records(ordered, bundle.profile)
         scores = raw_anomaly_scores(bundle.pipeline, records)
 

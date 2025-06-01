@@ -17,7 +17,7 @@ from ..detection.engine import (
     DEFAULT_ALERT_THRESHOLD,
     DetectionInputError,
     build_summary,
-    chronological_key,
+    stable_chronological_order,
     parse_events_text,
     validate_threshold,
 )
@@ -84,7 +84,7 @@ def _sorted_counts(counter: Counter[str]) -> dict[str, int]:
 
 def summarize_dataset(events: Sequence[SecurityEvent]) -> DatasetSummary:
     """A pure operational summary. Never reads ground-truth labels."""
-    ordered = sorted(events, key=chronological_key)
+    ordered = stable_chronological_order(events)
     actor_types: Counter[str] = Counter()
     environments: Counter[str] = Counter()
     results: Counter[str] = Counter()

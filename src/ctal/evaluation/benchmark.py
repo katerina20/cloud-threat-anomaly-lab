@@ -17,7 +17,7 @@ from ..detection.baseline import MIN_BASELINE_EVENTS
 from ..detection.engine import (
     DEFAULT_ALERT_THRESHOLD,
     build_summary,
-    chronological_key,
+    stable_chronological_order,
     read_events,
     validate_threshold,
 )
@@ -128,7 +128,7 @@ def run_benchmark(
 ) -> dict[str, object]:
     """Benchmark every detector over one ordered event collection."""
     validate_threshold(threshold)
-    ordered = sorted(events, key=chronological_key)
+    ordered = stable_chronological_order(events)
 
     return {
         "dataset": {

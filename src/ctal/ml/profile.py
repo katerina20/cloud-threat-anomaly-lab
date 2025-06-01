@@ -16,7 +16,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Iterable, Mapping, Sequence
 
-from ..detection.engine import chronological_key
+from ..detection.engine import stable_chronological_order
 from ..detection.models import EventFeatures
 from ..detection.statistics import median
 from ..schema import SecurityEvent
@@ -191,7 +191,7 @@ def extract_training_records(events: Iterable[SecurityEvent]) -> TrainingExtract
     observations are excluded from fitting but still update the profile.
     Labels are never read; anomalous training events are *not* filtered out.
     """
-    ordered = sorted(events, key=chronological_key)
+    ordered = stable_chronological_order(events)
     store = BehavioralProfileStore()
     fit_records: list[MLFeatureRecord] = []
     skipped = 0

@@ -132,15 +132,21 @@ class SortTests(unittest.TestCase):
         descending = sort_alerts(ROWS, by=SORT_BY_SCORE, descending=True)
         self.assertEqual([row.risk_score for row in descending], [90, 60, 30])
 
-    def test_ties_break_deterministically(self) -> None:
+    def test_ties_preserve_source_order_not_event_id_order(self) -> None:
+        # evt-z arrives before evt-a: source order wins, lexical UUID order
+        # does not.
         tied = [
             make_alert_row(event_id="evt-z", timestamp=timestamp(day=1), risk_score=50),
             make_alert_row(event_id="evt-a", timestamp=timestamp(day=1), risk_score=50),
         ]
         ordered = sort_alerts(tied, by=SORT_BY_SCORE)
-        self.assertEqual([row.event_id for row in ordered], ["evt-a", "evt-z"])
-        again = sort_alerts(list(reversed(tied)), by=SORT_BY_SCORE)
-        self.assertEqual(ordered, again)
+        self.assertEqual([row.event_id for row in ordered], ["evt-z", "evt-a"])
+        # Source order is a defined semantic input for exact ties: reversing
+        # the source rows reverses the tie order.
+        swapped = sort_alerts(list(reversed(tied)), by=SORT_BY_SCORE)
+        self.assertEqual([row.event_id for row in swapped], ["evt-a", "evt-z"])
+        # For a fixed input sequence the ordering is deterministic.
+        self.assertEqual(ordered, sort_alerts(tied, by=SORT_BY_SCORE))
 
     def test_unknown_sort_field_is_rejected(self) -> None:
         with self.assertRaises(ValueError):

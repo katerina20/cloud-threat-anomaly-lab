@@ -167,9 +167,11 @@ def timeline_scatter(
     go = _go()
     figure = go.Figure()
     for class_key, class_label, color in classes:
+        # Stable timestamp-only sort: points sharing a timestamp keep the
+        # caller's order, so arbitrary identifiers never reorder the timeline.
         selected = sorted(
             (point for point in points if point[2] == class_key),
-            key=lambda point: (point[0], point[3]),
+            key=lambda point: datetime.fromisoformat(point[0]),
         )
         if not selected:
             continue

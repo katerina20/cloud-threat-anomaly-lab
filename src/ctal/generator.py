@@ -403,7 +403,9 @@ def generate_dataset(
     events = generate_normal_events(profiles, start, days, rng)
     if include_scenarios:
         events = inject_scenarios(events, profiles, start, days, rng)
-    events.sort(key=lambda event: (event.timestamp, event.event_id))
+    # Stable timestamp-only sort: events sharing a timestamp keep their
+    # generation order, so arbitrary UUIDs never control output order.
+    events.sort(key=lambda event: event.timestamp)
     return events
 
 

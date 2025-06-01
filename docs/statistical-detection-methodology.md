@@ -193,7 +193,10 @@ block of each result, so a consumer never has to parse prose. Byte formatting is
 
 ## 11. Sequential baseline updates and update policies
 
-Events are processed in chronological order. For each event, exactly in this order:
+Events are processed in chronological order under CTAL's shared ordering contract:
+ordered by timestamp, with original input order preserved for exact timestamp ties, and
+never influenced by event identifiers (see "Event ordering" in the README). For each
+event, exactly in this order:
 
 1. Build the statistical projection.
 2. Select a baseline scope from **prior** observations only.
