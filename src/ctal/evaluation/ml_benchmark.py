@@ -153,12 +153,17 @@ def _example_alerts(
     threshold: int,
     limit: int = 3,
 ) -> list[dict[str, object]]:
-    """The strongest ML alerts, deterministically ordered."""
+    """The strongest ML alerts, deterministically ordered.
+
+    Selection is presentation-only and must never depend on arbitrary event
+    identifiers. Results arrive already in evaluation-input order (the shared
+    ``stable_chronological_order`` used for processing), so a stable sort on
+    descending risk score alone keeps the highest-risk alerts first while
+    preserving evaluation-input order for equal scores. This makes the committed
+    report reproducible without letting UUID values decide which examples show.
+    """
     alerts = [result for result in results if result.risk_score >= threshold]
-    # Identity-based ranking for report presentation only — this selects which
-    # example alerts appear, it is not chronological processing, and it keeps
-    # the committed report exactly reproducible.
-    alerts.sort(key=lambda result: (-result.risk_score, result.event_id))
+    alerts.sort(key=lambda result: -result.risk_score)
     examples: list[dict[str, object]] = []
     for result in alerts[:limit]:
         assert result.ml is not None
@@ -290,6 +295,7 @@ def write_ml_benchmark_json(report: dict[str, object], output_path: Path) -> Non
     output_path.write_text(
         json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -471,7 +477,7 @@ def render_ml_benchmark_markdown(report: dict[str, object]) -> str:
 def write_ml_benchmark_markdown(report: dict[str, object], output_path: Path) -> None:
     """Write the Markdown report."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(render_ml_benchmark_markdown(report), encoding="utf-8")
+    output_path.write_text(render_ml_benchmark_markdown(report), encoding="utf-8", newline="\n")
 
 
 def ml_benchmark_file(

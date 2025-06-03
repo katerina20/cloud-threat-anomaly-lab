@@ -20,4 +20,12 @@ reports/local-*.md
 reports/ci-*.jsonl
 reports/ci-*.json
 reports/ci-*.md
-models/*.joblib
+# Trained model artifacts and their metadata are never committed (trusted, local).
+models/
+*.joblib
+
+# Release build outputs and validation scratch.
+*.whl
+*.tar.gz
+release/validation/
+.release-validation/

@@ -5,19 +5,34 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cloud-threat-anomaly-lab"
 version = "0.1.0"
-description = "Privacy-safe synthetic cloud security events for explainable anomaly detection research."
+description = "Explainable, reproducible cloud-security anomaly detection lab on synthetic data (research/demo, not a SIEM)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 authors = [
   { name = "Kateryna Oblakevych" }
 ]
-keywords = ["cybersecurity", "cloud-security", "anomaly-detection", "synthetic-data"]
+keywords = [
+  "cybersecurity",
+  "cloud-security",
+  "anomaly-detection",
+  "threat-detection",
+  "synthetic-data",
+  "explainable-ai",
+  "isolation-forest",
+  "benchmarking",
+]
 classifiers = [
   "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
   "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
   "Topic :: Security",
+  "Topic :: Scientific/Engineering",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +43,9 @@ ui = [
   "streamlit>=1.40,<2.0",
   "plotly>=5.24,<7.0",
 ]
+dev = [
+  "build>=1.2,<2.0",
+]
 
 [project.scripts]
 ctal = "ctal.__main__:main"
@@ -37,3 +55,13 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# Ship the byte-identical demo artifacts inside the wheel so
+# ``ctal dashboard --demo`` works when installed outside the repository.
+# Keep them synchronized with scripts/sync_demo_assets.py.
+[tool.setuptools.package-data]
+"ctal.dashboard.demo_assets" = [
+  "datasets/*.jsonl",
+  "reports/*.jsonl",
+  "reports/*.json",
+]

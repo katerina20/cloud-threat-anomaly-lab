@@ -173,3 +173,110 @@ jobs:
                           raise SystemExit(f"non-finite value in {path}")
               print(f"OK {path}")
           EOF
+
+  release-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install build and release tooling
+        run: python -m pip install -e ".[dev]"
+      - name: Verify reproducibility manifest and packaged demo resources
+        run: |
+          python scripts/artifact_manifest.py
+          python scripts/sync_demo_assets.py --check
+      - name: Verify no model binary is tracked
+        run: |
+          if git ls-files | grep -i -E '\.(joblib|pkl|pickle)$'; then
+            echo "tracked model binary found"; exit 1
+          fi
+          echo "no tracked model binaries"
+      - name: Release validation (build, inspect, core install outside repo)
+        run: python scripts/validate_release.py
+      - name: Build distributions for the extras matrix
+        run: python -m build --outdir dist
+      - name: Locate wheel
+        id: wheel
+        run: echo "path=$(ls dist/*.whl)" >> "$GITHUB_OUTPUT"
+      - name: Verify no joblib is packaged in the wheel
+        run: |
+          python - <<'EOF'
+          import glob, zipfile
+          names = zipfile.ZipFile(glob.glob("dist/*.whl")[0]).namelist()
+          bad = [n for n in names if n.endswith((".joblib", ".pkl", ".pickle"))]
+          assert not bad, f"model binary packaged: {bad}"
+          demo = [n for n in names if "demo_assets" in n and n.endswith((".json", ".jsonl"))]
+          assert len(demo) == 12, f"expected 12 packaged demo assets, found {len(demo)}"
+          print("wheel packaging OK")
+          EOF
+      - name: Core clean install and smoke test (outside repository)
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/core-venv"
+          "$RUNNER_TEMP/core-venv/bin/python" -m pip install "${{ steps.wheel.outputs.path }}"
+          "$RUNNER_TEMP/core-venv/bin/python" -m pip check
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/core-venv/bin/ctal" --version
+          "$RUNNER_TEMP/core-venv/bin/ctal" generate --users 8 --days 2 --seed 1 --out "$RUNNER_TEMP/d.jsonl"
+          "$RUNNER_TEMP/core-venv/bin/ctal" detect --input "$RUNNER_TEMP/d.jsonl" --out "$RUNNER_TEMP/a.jsonl" --summary "$RUNNER_TEMP/s.json"
+          "$RUNNER_TEMP/core-venv/bin/ctal" benchmark --input "$RUNNER_TEMP/d.jsonl" --out "$RUNNER_TEMP/b.json" --markdown "$RUNNER_TEMP/b.md"
+          "$RUNNER_TEMP/core-venv/bin/ctal" ablation --input "$RUNNER_TEMP/d.jsonl" --out "$RUNNER_TEMP/ab.json" --markdown "$RUNNER_TEMP/ab.md"
+          "$RUNNER_TEMP/core-venv/bin/python" -c "import sys, ctal, ctal.detection, ctal.evaluation; assert not {'sklearn','streamlit','plotly','numpy','joblib'} & set(sys.modules)"
+      - name: ML clean install and smoke test
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/ml-venv"
+          "$RUNNER_TEMP/ml-venv/bin/python" -m pip install "${{ steps.wheel.outputs.path }}[ml]"
+          "$RUNNER_TEMP/ml-venv/bin/python" -m pip check
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/ml-venv/bin/ctal" generate --users 12 --days 4 --seed 31415 --normal-only --out "$RUNNER_TEMP/mlt.jsonl"
+          "$RUNNER_TEMP/ml-venv/bin/ctal" train --detector isolation-forest --input "$RUNNER_TEMP/mlt.jsonl" --model "$RUNNER_TEMP/m.joblib" --n-estimators 60 --random-state 42
+          "$RUNNER_TEMP/ml-venv/bin/ctal" generate --users 8 --days 2 --seed 1 --out "$RUNNER_TEMP/e.jsonl"
+          "$RUNNER_TEMP/ml-venv/bin/ctal" detect --detector isolation-forest --model "$RUNNER_TEMP/m.joblib" --input "$RUNNER_TEMP/e.jsonl" --out "$RUNNER_TEMP/if.jsonl" --summary "$RUNNER_TEMP/if.json"
+          "$RUNNER_TEMP/ml-venv/bin/ctal" ml-benchmark --training-input "$RUNNER_TEMP/mlt.jsonl" --input "$RUNNER_TEMP/e.jsonl" --out "$RUNNER_TEMP/mlb.json" --markdown "$RUNNER_TEMP/mlb.md" --n-estimators 60 --random-state 42
+      - name: UI clean install and dashboard demo AppTest
+        env:
+          CTAL_DASHBOARD_DEMO: "1"
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/ui-venv"
+          "$RUNNER_TEMP/ui-venv/bin/python" -m pip install "${{ steps.wheel.outputs.path }}[ui]"
+          "$RUNNER_TEMP/ui-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/ui-venv/bin/ctal" dashboard --help
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/ui-venv/bin/python" - <<'EOF'
+          from streamlit.testing.v1 import AppTest
+          from ctal.dashboard.demo import load_demo_data, packaged_demo_assets_dir
+          from ctal.dashboard.launcher import app_path
+          # Demo artifacts must load from packaged resources, outside any repo checkout.
+          assert packaged_demo_assets_dir() is not None
+          assert len(load_demo_data().events) == 801
+          at = AppTest.from_file(str(app_path()), default_timeout=180)
+          at.run()
+          assert not at.exception, [str(e.value) for e in at.exception]
+          print("UI demo AppTest passed from packaged resources")
+          EOF
+      - name: Combined ML+UI install and trusted-model dashboard check
+        env:
+          CTAL_DASHBOARD_MODEL_PATH: ${{ runner.temp }}/trusted.joblib
+        run: |
+          set -e
+          python -m venv "$RUNNER_TEMP/all-venv"
+          "$RUNNER_TEMP/all-venv/bin/python" -m pip install "${{ steps.wheel.outputs.path }}[ml,ui]"
+          "$RUNNER_TEMP/all-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/all-venv/bin/ctal" generate --users 12 --days 4 --seed 31415 --normal-only --out "$RUNNER_TEMP/mlt2.jsonl"
+          "$RUNNER_TEMP/all-venv/bin/ctal" train --detector isolation-forest --input "$RUNNER_TEMP/mlt2.jsonl" --model "$RUNNER_TEMP/trusted.joblib" --n-estimators 60 --random-state 42
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/all-venv/bin/python" - <<'EOF'
+          import os
+          from streamlit.testing.v1 import AppTest
+          from ctal.dashboard.launcher import app_path
+          # A trusted server-local model is supplied by path; the browser never uploads one.
+          assert os.path.isfile(os.environ["CTAL_DASHBOARD_MODEL_PATH"])
+          at = AppTest.from_file(str(app_path()), default_timeout=180)
+          at.run()
+          assert not at.exception, [str(e.value) for e in at.exception]
+          print("combined trusted-model dashboard AppTest passed")
+          EOF

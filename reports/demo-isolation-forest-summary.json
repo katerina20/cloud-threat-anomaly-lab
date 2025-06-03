@@ -15,11 +15,11 @@
   "model": {
     "feature_schema_version": 1,
     "model_format_version": 1,
-    "path": "C:/Users/KATERI~1/AppData/Local/Temp/claude/d--Projects-Security-cloud-threat-anomaly-lab/7cadb8ab-1909-45b1-97a7-c377111aa7f8/scratchpad/demo-isolation-forest.joblib",
+    "path": "models/demo-isolation-forest.joblib",
     "tail_start_quantile": 0.98,
     "training_event_count": 3252,
     "training_row_count": 3132,
-    "training_sha256": "e788f9cf0a1b3352e6555b324ff9880c45dd37caa963c42ef42cdfb8ab88a6f5"
+    "training_sha256": "195fdfd7118720a684282c134b0a05404871aee6e21710ef24fd609860d0c779"
   },
   "total_alerts": 167,
   "total_events": 801

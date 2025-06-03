@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: Cloud Threat Anomaly Lab (CTAL)
+message: >-
+  If you use this software, please cite it using the metadata in this file.
+type: software
+authors:
+  - family-names: Oblakevych
+    given-names: Kateryna
+version: 0.1.0
+date-released: "2026-07-17"
+license: Apache-2.0
+keywords:
+  - cybersecurity
+  - cloud-security
+  - anomaly-detection
+  - threat-detection
+  - synthetic-data
+  - explainable-ai
+  - isolation-forest
+  - benchmarking
+abstract: >-
+  Cloud Threat Anomaly Lab (CTAL) is an open-source research and demonstration
+  platform for explainable cloud-security anomaly detection on synthetic data. It
+  provides a provider-neutral cloud-security event schema, a deterministic
+  synthetic dataset generator with labeled attack scenarios, an explainable
+  rule-based detector, a robust statistical detector with configurable baseline
+  update policies, an optional Isolation Forest detector with frozen holdout
+  inference, event/incident/scenario-level evaluation, reproducible benchmarks and
+  ablations, and a local investigation dashboard. CTAL is an initial research and
+  demonstration release; it is not a complete SIEM, is not production-ready, and
+  has not been validated on real enterprise environments.

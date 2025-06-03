@@ -1,0 +1,26 @@
+{
+  "alert_threshold": 25,
+  "alerts_by_severity": {
+    "critical": 110,
+    "high": 46,
+    "low": 0,
+    "medium": 11
+  },
+  "average_alert_score": 77.75,
+  "detector": "isolation-forest",
+  "matched_rule_counts": {
+    "isolation_forest_outlier": 167
+  },
+  "maximum_alert_score": 100,
+  "model": {
+    "feature_schema_version": 1,
+    "model_format_version": 1,
+    "path": "models/demo-isolation-forest.joblib",
+    "tail_start_quantile": 0.98,
+    "training_event_count": 3252,
+    "training_row_count": 3132,
+    "training_sha256": "195fdfd7118720a684282c134b0a05404871aee6e21710ef24fd609860d0c779"
+  },
+  "total_alerts": 167,
+  "total_events": 801
+}

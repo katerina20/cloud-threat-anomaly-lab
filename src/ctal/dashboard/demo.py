@@ -1,9 +1,16 @@
 """Discovery and loading of the committed demo datasets and reports.
 
-Demo mode reads the repository's committed artifacts as-is. Nothing is ever
-regenerated or silently substituted: if an artifact is missing, the error names
-every missing file. The Isolation Forest demo results are the committed
-precomputed reports, so demo mode needs no binary model artifact.
+Demo mode reads committed artifacts as-is. Nothing is ever regenerated or
+silently substituted: if an artifact is missing, the error names every missing
+file. The Isolation Forest demo results are the committed precomputed reports,
+so demo mode needs no binary model artifact.
+
+Artifacts are found in one of two byte-identical places: the repository's
+top-level ``datasets/`` and ``reports/`` directories (a source checkout), or the
+packaged copies shipped inside the wheel at ``ctal/dashboard/demo_assets/`` (an
+installed package). The packaged copies keep ``ctal dashboard --demo`` working
+outside the repository; ``scripts/sync_demo_assets.py`` and a release test keep
+the two copies identical.
 """
 
 from __future__ import annotations
@@ -11,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -23,6 +31,9 @@ from .service import alert_row_from_payload
 
 #: Environment variable naming the repository root for demo discovery.
 DEMO_ROOT_ENV = "CTAL_DEMO_ROOT"
+
+#: Package containing the byte-identical packaged demo artifacts.
+DEMO_ASSETS_PACKAGE = "ctal.dashboard.demo_assets"
 
 #: Every artifact demo mode requires, relative to the repository root.
 DEMO_ARTIFACTS: tuple[str, ...] = (
@@ -61,6 +72,21 @@ _METHOD_ARTIFACTS: dict[AnalysisMethod, tuple[str, str]] = {
 }
 
 
+def packaged_demo_assets_dir() -> Path | None:
+    """Filesystem directory of the packaged demo artifacts, or None.
+
+    Wheels install as unpacked files, so ``importlib.resources`` yields a real
+    directory here. Returns None when the assets are absent (e.g. an editable
+    source checkout that has never run the sync script).
+    """
+    try:
+        root = resources.files(DEMO_ASSETS_PACKAGE)
+    except (ModuleNotFoundError, TypeError):
+        return None
+    candidate = Path(str(root))
+    return candidate if candidate.is_dir() else None
+
+
 def _missing_artifacts(root: Path) -> list[str]:
     return [relative for relative in DEMO_ARTIFACTS if not (root / relative).is_file()]
 
@@ -72,9 +98,15 @@ def _candidate_roots(explicit: Path | None) -> list[Path]:
     env_root = os.environ.get(DEMO_ROOT_ENV)
     if env_root:
         candidates.append(Path(env_root))
-    # Walk upward from the working directory, then from the installed package.
+    # Walk upward from the working directory, then from the installed package
+    # (this finds the top-level datasets/reports in a source checkout).
     for start in (Path.cwd(), Path(__file__).resolve()):
         candidates.extend(start.parents if start.is_file() else [start, *start.parents])
+    # Finally, the packaged copies shipped inside the wheel. This is what makes
+    # demo mode work when CTAL is installed outside the repository.
+    packaged = packaged_demo_assets_dir()
+    if packaged is not None:
+        candidates.append(packaged)
     return candidates
 
 

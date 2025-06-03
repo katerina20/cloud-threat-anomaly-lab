@@ -1,0 +1,769 @@
+{
+  "configuration": {
+    "alert_threshold": 25,
+    "baseline_gate_threshold": 25,
+    "detectors": [
+      "rule",
+      "statistical_always",
+      "statistical_risk_gated",
+      "isolation_forest"
+    ],
+    "isolation_forest": {
+      "contamination": "auto",
+      "max_samples": "auto",
+      "n_estimators": 200,
+      "n_jobs": 1,
+      "random_state": 42,
+      "tail_start_quantile": 0.98
+    }
+  },
+  "detectors": {
+    "isolation_forest": {
+      "alert_summary": {
+        "alert_threshold": 25,
+        "alerts_by_severity": {
+          "critical": 110,
+          "high": 46,
+          "low": 0,
+          "medium": 11
+        },
+        "average_alert_score": 77.75,
+        "detector": "isolation_forest",
+        "matched_rule_counts": {
+          "isolation_forest_outlier": 167
+        },
+        "maximum_alert_score": 100,
+        "total_alerts": 167,
+        "total_events": 801
+      },
+      "event_level": {
+        "accuracy": 0.8015,
+        "f1_score": 0.1215,
+        "false_negatives": 3,
+        "false_positive_rate": 0.1982,
+        "false_positives": 156,
+        "precision": 0.0659,
+        "recall": 0.7857,
+        "specificity": 0.8018,
+        "total_events": 801,
+        "total_labeled_anomalies": 14,
+        "total_labeled_normal": 787,
+        "total_predicted_alerts": 167,
+        "true_negatives": 631,
+        "true_positives": 11
+      },
+      "example_alerts": [
+        {
+          "action": "auth.login",
+          "actor_id": "user-007",
+          "anomaly_percentile": 1.0,
+          "contextual_observations": [
+            "Contextual observation: source IP not previously observed for this actor in the training baseline.",
+            "Contextual observation: source region not previously observed for this actor in the training baseline.",
+            "Contextual observation: action not previously observed for this actor in the training baseline."
+          ],
+          "event_id": "evt-86890b0e-2698-4f72-b877-c8d5a8fd6d8e",
+          "reasons": [
+            "Isolation Forest classified this event in the calibrated anomaly tail: 100.0th percentile relative to the training baseline."
+          ],
+          "risk_score": 100,
+          "severity": "critical",
+          "timestamp": "2026-01-02T13:17:12+00:00"
+        },
+        {
+          "action": "auth.login",
+          "actor_id": "user-005",
+          "anomaly_percentile": 1.0,
+          "contextual_observations": [
+            "Contextual observation: source IP not previously observed for this actor in the training baseline.",
+            "Contextual observation: source region not previously observed for this actor in the training baseline.",
+            "Contextual observation: action not previously observed for this actor in the training baseline."
+          ],
+          "event_id": "evt-5cc810cf-48ae-4317-a794-f17e05cbba8e",
+          "reasons": [
+            "Isolation Forest classified this event in the calibrated anomaly tail: 100.0th percentile relative to the training baseline."
+          ],
+          "risk_score": 100,
+          "severity": "critical",
+          "timestamp": "2026-01-03T03:05:00+00:00"
+        },
+        {
+          "action": "auth.login",
+          "actor_id": "user-005",
+          "anomaly_percentile": 1.0,
+          "contextual_observations": [
+            "Contextual observation: source IP not previously observed for this actor in the training baseline.",
+            "Contextual observation: source region not previously observed for this actor in the training baseline.",
+            "Contextual observation: action not previously observed for this actor in the training baseline."
+          ],
+          "event_id": "evt-b02424f2-0828-453b-93c8-251cc9f9b691",
+          "reasons": [
+            "Isolation Forest classified this event in the calibrated anomaly tail: 100.0th percentile relative to the training baseline."
+          ],
+          "risk_score": 100,
+          "severity": "critical",
+          "timestamp": "2026-01-03T03:06:00+00:00"
+        }
+      ],
+      "incident_level": {
+        "detected_incident_ids": [
+          "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "inc-69c8310c-92d0-470b-af73-69df6ba8473a",
+          "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c"
+        ],
+        "detected_incidents": 3,
+        "false_positive_event_count": 156,
+        "incident_recall": 0.5,
+        "missed_incident_ids": [
+          "inc-9dffc03d-fbc3-4b60-8842-14f73f4eef44",
+          "inc-d078d4c0-f062-47f7-9ce2-c23211348081",
+          "inc-ee824ace-1914-41c5-af46-94ad120b97d0"
+        ],
+        "missed_incidents": 3,
+        "total_labeled_incidents": 6
+      },
+      "isolation_forest": {
+        "anomaly_percentile_distribution": {
+          "maximum": 1.0,
+          "mean": 0.778431,
+          "minimum": 0.027139,
+          "p50": 0.845466,
+          "p90": 0.995211,
+          "p99": 1.0
+        },
+        "calibration": {
+          "skipped_cold_start_count": 120,
+          "tail_start_quantile": 0.98,
+          "training_event_count": 3252,
+          "training_row_count": 3132,
+          "training_score_count": 3132
+        },
+        "feature_schema_version": 1,
+        "share_at_or_above_tail": 0.2085,
+        "unknown_categorical_values": 6
+      },
+      "processing_duration_ms": 55.028,
+      "scenario_level": {
+        "detected_scenario_names": [
+          "bulk_data_download",
+          "failed_then_success",
+          "unexpected_secret_access"
+        ],
+        "detected_scenarios": 3,
+        "missed_scenario_names": [
+          "new_region_login",
+          "privilege_escalation",
+          "privileged_kubernetes_exec"
+        ],
+        "missed_scenarios": 3,
+        "scenario_recall": 0.5,
+        "scenarios": [
+          {
+            "alerted_events": 4,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-05T23:00:00+00:00",
+            "maximum_score": 90,
+            "scenario": "bulk_data_download",
+            "total_events": 4
+          },
+          {
+            "alerted_events": 6,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-03T03:05:00+00:00",
+            "maximum_score": 100,
+            "scenario": "failed_then_success",
+            "total_events": 6
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 22,
+            "scenario": "new_region_login",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 23,
+            "scenario": "privilege_escalation",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 24,
+            "scenario": "privileged_kubernetes_exec",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 1,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-04T22:10:00+00:00",
+            "maximum_score": 92,
+            "scenario": "unexpected_secret_access",
+            "total_events": 1
+          }
+        ],
+        "total_scenarios": 6
+      }
+    },
+    "rule": {
+      "alert_summary": {
+        "alert_threshold": 25,
+        "alerts_by_severity": {
+          "critical": 2,
+          "high": 8,
+          "low": 0,
+          "medium": 2
+        },
+        "average_alert_score": 62.92,
+        "detector": "rule",
+        "matched_rule_counts": {
+          "authentication_failure_burst": 2,
+          "first_time_sensitive_resource_access": 7,
+          "high_request_velocity": 4,
+          "human_access_to_production_secret": 1,
+          "large_data_transfer": 4,
+          "new_source_ip": 5,
+          "new_source_region": 4,
+          "privilege_escalation": 1,
+          "privileged_kubernetes_execution": 1,
+          "sensitive_secret_access": 1,
+          "successful_login_after_failures": 1,
+          "unusual_activity_hour": 5
+        },
+        "maximum_alert_score": 100,
+        "total_alerts": 12,
+        "total_events": 801
+      },
+      "event_level": {
+        "accuracy": 0.995,
+        "f1_score": 0.8462,
+        "false_negatives": 3,
+        "false_positive_rate": 0.0013,
+        "false_positives": 1,
+        "precision": 0.9167,
+        "recall": 0.7857,
+        "specificity": 0.9987,
+        "total_events": 801,
+        "total_labeled_anomalies": 14,
+        "total_labeled_normal": 787,
+        "total_predicted_alerts": 12,
+        "true_negatives": 786,
+        "true_positives": 11
+      },
+      "incident_level": {
+        "detected_incident_ids": [
+          "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "inc-69c8310c-92d0-470b-af73-69df6ba8473a",
+          "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c",
+          "inc-9dffc03d-fbc3-4b60-8842-14f73f4eef44",
+          "inc-d078d4c0-f062-47f7-9ce2-c23211348081",
+          "inc-ee824ace-1914-41c5-af46-94ad120b97d0"
+        ],
+        "detected_incidents": 6,
+        "false_positive_event_count": 1,
+        "incident_recall": 1.0,
+        "missed_incident_ids": [],
+        "missed_incidents": 0,
+        "total_labeled_incidents": 6
+      },
+      "processing_duration_ms": 13.837,
+      "scenario_level": {
+        "detected_scenario_names": [
+          "bulk_data_download",
+          "failed_then_success",
+          "new_region_login",
+          "privilege_escalation",
+          "privileged_kubernetes_exec",
+          "unexpected_secret_access"
+        ],
+        "detected_scenarios": 6,
+        "missed_scenario_names": [],
+        "missed_scenarios": 0,
+        "scenario_recall": 1.0,
+        "scenarios": [
+          {
+            "alerted_events": 4,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-05T23:00:00+00:00",
+            "maximum_score": 100,
+            "scenario": "bulk_data_download",
+            "total_events": 4
+          },
+          {
+            "alerted_events": 3,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-03T03:05:00+00:00",
+            "maximum_score": 65,
+            "scenario": "failed_then_success",
+            "total_events": 6
+          },
+          {
+            "alerted_events": 1,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-02T02:15:00+00:00",
+            "maximum_score": 65,
+            "scenario": "new_region_login",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 1,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-04T01:40:00+00:00",
+            "maximum_score": 70,
+            "scenario": "privilege_escalation",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 1,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-06T04:20:00+00:00",
+            "maximum_score": 85,
+            "scenario": "privileged_kubernetes_exec",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 1,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-04T22:10:00+00:00",
+            "maximum_score": 65,
+            "scenario": "unexpected_secret_access",
+            "total_events": 1
+          }
+        ],
+        "total_scenarios": 6
+      }
+    },
+    "statistical_always": {
+      "alert_summary": {
+        "alert_threshold": 25,
+        "alerts_by_severity": {
+          "critical": 0,
+          "high": 4,
+          "low": 0,
+          "medium": 0
+        },
+        "average_alert_score": 60.0,
+        "detector": "statistical_always",
+        "matched_rule_counts": {
+          "statistical_data_transfer_outlier": 4,
+          "statistical_request_velocity_outlier": 4
+        },
+        "maximum_alert_score": 70,
+        "total_alerts": 4,
+        "total_events": 801
+      },
+      "event_level": {
+        "accuracy": 0.9875,
+        "f1_score": 0.4444,
+        "false_negatives": 10,
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.2857,
+        "specificity": 1.0,
+        "total_events": 801,
+        "total_labeled_anomalies": 14,
+        "total_labeled_normal": 787,
+        "total_predicted_alerts": 4,
+        "true_negatives": 787,
+        "true_positives": 4
+      },
+      "incident_level": {
+        "detected_incident_ids": [
+          "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c"
+        ],
+        "detected_incidents": 1,
+        "false_positive_event_count": 0,
+        "incident_recall": 0.1667,
+        "missed_incident_ids": [
+          "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "inc-69c8310c-92d0-470b-af73-69df6ba8473a",
+          "inc-9dffc03d-fbc3-4b60-8842-14f73f4eef44",
+          "inc-d078d4c0-f062-47f7-9ce2-c23211348081",
+          "inc-ee824ace-1914-41c5-af46-94ad120b97d0"
+        ],
+        "missed_incidents": 5,
+        "total_labeled_incidents": 6
+      },
+      "processing_duration_ms": 26.557,
+      "scenario_level": {
+        "detected_scenario_names": [
+          "bulk_data_download"
+        ],
+        "detected_scenarios": 1,
+        "missed_scenario_names": [
+          "failed_then_success",
+          "new_region_login",
+          "privilege_escalation",
+          "privileged_kubernetes_exec",
+          "unexpected_secret_access"
+        ],
+        "missed_scenarios": 5,
+        "scenario_recall": 0.1667,
+        "scenarios": [
+          {
+            "alerted_events": 4,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-05T23:00:00+00:00",
+            "maximum_score": 70,
+            "scenario": "bulk_data_download",
+            "total_events": 4
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "failed_then_success",
+            "total_events": 6
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "new_region_login",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privilege_escalation",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privileged_kubernetes_exec",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "unexpected_secret_access",
+            "total_events": 1
+          }
+        ],
+        "total_scenarios": 6
+      }
+    },
+    "statistical_risk_gated": {
+      "alert_summary": {
+        "alert_threshold": 25,
+        "alerts_by_severity": {
+          "critical": 0,
+          "high": 4,
+          "low": 0,
+          "medium": 0
+        },
+        "average_alert_score": 70.0,
+        "detector": "statistical_risk_gated",
+        "matched_rule_counts": {
+          "statistical_data_transfer_outlier": 4,
+          "statistical_request_velocity_outlier": 4
+        },
+        "maximum_alert_score": 70,
+        "total_alerts": 4,
+        "total_events": 801
+      },
+      "event_level": {
+        "accuracy": 0.9875,
+        "f1_score": 0.4444,
+        "false_negatives": 10,
+        "false_positive_rate": 0.0,
+        "false_positives": 0,
+        "precision": 1.0,
+        "recall": 0.2857,
+        "specificity": 1.0,
+        "total_events": 801,
+        "total_labeled_anomalies": 14,
+        "total_labeled_normal": 787,
+        "total_predicted_alerts": 4,
+        "true_negatives": 787,
+        "true_positives": 4
+      },
+      "incident_level": {
+        "detected_incident_ids": [
+          "inc-6e2a69de-f9e9-4a03-bc00-e61d874c9e2c"
+        ],
+        "detected_incidents": 1,
+        "false_positive_event_count": 0,
+        "incident_recall": 0.1667,
+        "missed_incident_ids": [
+          "inc-56beba62-952b-4c84-b9ec-7cfec6ccbeb2",
+          "inc-69c8310c-92d0-470b-af73-69df6ba8473a",
+          "inc-9dffc03d-fbc3-4b60-8842-14f73f4eef44",
+          "inc-d078d4c0-f062-47f7-9ce2-c23211348081",
+          "inc-ee824ace-1914-41c5-af46-94ad120b97d0"
+        ],
+        "missed_incidents": 5,
+        "total_labeled_incidents": 6
+      },
+      "processing_duration_ms": 26.137,
+      "scenario_level": {
+        "detected_scenario_names": [
+          "bulk_data_download"
+        ],
+        "detected_scenarios": 1,
+        "missed_scenario_names": [
+          "failed_then_success",
+          "new_region_login",
+          "privilege_escalation",
+          "privileged_kubernetes_exec",
+          "unexpected_secret_access"
+        ],
+        "missed_scenarios": 5,
+        "scenario_recall": 0.1667,
+        "scenarios": [
+          {
+            "alerted_events": 4,
+            "detected": true,
+            "first_alert_timestamp": "2026-01-05T23:00:00+00:00",
+            "maximum_score": 70,
+            "scenario": "bulk_data_download",
+            "total_events": 4
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "failed_then_success",
+            "total_events": 6
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "new_region_login",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privilege_escalation",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "privileged_kubernetes_exec",
+            "total_events": 1
+          },
+          {
+            "alerted_events": 0,
+            "detected": false,
+            "first_alert_timestamp": null,
+            "maximum_score": 0,
+            "scenario": "unexpected_secret_access",
+            "total_events": 1
+          }
+        ],
+        "total_scenarios": 6
+      }
+    }
+  },
+  "evaluation_dataset": {
+    "labeled_anomalies": 14,
+    "labeled_normal": 787,
+    "path": "datasets/demo.jsonl",
+    "total_events": 801
+  },
+  "limitations": [
+    "Both datasets are synthetic and were produced by this repository's own generator.",
+    "The training dataset is generated as normal-only activity; a real training baseline would be a period believed to be sufficiently clean and may contain undetected threats.",
+    "Ground-truth labels (is_anomaly, scenario, incident_id) are used only after inference, for evaluation \u2014 never as model, calibration, or threshold inputs.",
+    "The Isolation Forest is not trained or tuned using attack labels; no label-based hyperparameter or threshold search was performed.",
+    "The 0-100 ML risk score is an empirical percentile calibration against the training baseline, not a probability that an event is malicious.",
+    "The tail-start quantile is a design parameter, not an empirically calibrated value.",
+    "One synthetic activity distribution does not establish production effectiveness.",
+    "Categorical behavior (actions, resource types, environments) may differ substantially in real cloud environments.",
+    "Inference is frozen: the model and profile do not adapt to legitimate behavioral drift, which would degrade a long-running deployment.",
+    "Contextual observations attached to ML alerts are analyst hints, not exact model attribution.",
+    "joblib model files are pickle-compatible and must be treated as trusted artifacts."
+  ],
+  "scenario_comparison": {
+    "bulk_data_download": {
+      "isolation_forest": {
+        "alerted_events": 4,
+        "detected": true,
+        "maximum_score": 90,
+        "total_events": 4
+      },
+      "rule": {
+        "alerted_events": 4,
+        "detected": true,
+        "maximum_score": 100,
+        "total_events": 4
+      },
+      "statistical_always": {
+        "alerted_events": 4,
+        "detected": true,
+        "maximum_score": 70,
+        "total_events": 4
+      },
+      "statistical_risk_gated": {
+        "alerted_events": 4,
+        "detected": true,
+        "maximum_score": 70,
+        "total_events": 4
+      }
+    },
+    "failed_then_success": {
+      "isolation_forest": {
+        "alerted_events": 6,
+        "detected": true,
+        "maximum_score": 100,
+        "total_events": 6
+      },
+      "rule": {
+        "alerted_events": 3,
+        "detected": true,
+        "maximum_score": 65,
+        "total_events": 6
+      },
+      "statistical_always": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 6
+      },
+      "statistical_risk_gated": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 6
+      }
+    },
+    "new_region_login": {
+      "isolation_forest": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 22,
+        "total_events": 1
+      },
+      "rule": {
+        "alerted_events": 1,
+        "detected": true,
+        "maximum_score": 65,
+        "total_events": 1
+      },
+      "statistical_always": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      },
+      "statistical_risk_gated": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      }
+    },
+    "privilege_escalation": {
+      "isolation_forest": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 23,
+        "total_events": 1
+      },
+      "rule": {
+        "alerted_events": 1,
+        "detected": true,
+        "maximum_score": 70,
+        "total_events": 1
+      },
+      "statistical_always": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      },
+      "statistical_risk_gated": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      }
+    },
+    "privileged_kubernetes_exec": {
+      "isolation_forest": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 24,
+        "total_events": 1
+      },
+      "rule": {
+        "alerted_events": 1,
+        "detected": true,
+        "maximum_score": 85,
+        "total_events": 1
+      },
+      "statistical_always": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      },
+      "statistical_risk_gated": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      }
+    },
+    "unexpected_secret_access": {
+      "isolation_forest": {
+        "alerted_events": 1,
+        "detected": true,
+        "maximum_score": 92,
+        "total_events": 1
+      },
+      "rule": {
+        "alerted_events": 1,
+        "detected": true,
+        "maximum_score": 65,
+        "total_events": 1
+      },
+      "statistical_always": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      },
+      "statistical_risk_gated": {
+        "alerted_events": 0,
+        "detected": false,
+        "maximum_score": 0,
+        "total_events": 1
+      }
+    }
+  },
+  "training_dataset": {
+    "actor_count": 40,
+    "path": "datasets/demo-ml-training.jsonl",
+    "sha256": "195fdfd7118720a684282c134b0a05404871aee6e21710ef24fd609860d0c779",
+    "skipped_cold_start_rows": 120,
+    "total_events": 3252,
+    "training_end": "2026-01-14T23:25:11+00:00",
+    "training_rows": 3132,
+    "training_start": "2026-01-01T00:12:49+00:00"
+  }
+}

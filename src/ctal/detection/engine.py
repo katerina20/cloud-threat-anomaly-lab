@@ -193,7 +193,9 @@ def write_alerts(alerts: Iterable[DetectionResult], output_path: Path) -> int:
     """Write alert results to JSONL and return how many were written."""
     alert_list = list(alerts)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8") as handle:
+    # newline="" keeps the explicit "\n" below from being translated to CRLF on
+    # Windows, so committed artifacts hash identically on every platform.
+    with output_path.open("w", encoding="utf-8", newline="") as handle:
         for alert in alert_list:
             handle.write(json.dumps(alert.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
     return len(alert_list)
@@ -237,4 +239,5 @@ def write_summary(summary: dict[str, object], summary_path: Path) -> None:
     summary_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
+        newline="\n",
     )

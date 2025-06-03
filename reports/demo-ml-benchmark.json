@@ -55,20 +55,20 @@
       "example_alerts": [
         {
           "action": "auth.login",
-          "actor_id": "user-006",
+          "actor_id": "user-007",
           "anomaly_percentile": 1.0,
           "contextual_observations": [
             "Contextual observation: source IP not previously observed for this actor in the training baseline.",
             "Contextual observation: source region not previously observed for this actor in the training baseline.",
             "Contextual observation: action not previously observed for this actor in the training baseline."
           ],
-          "event_id": "evt-00ecdce1-5035-4e15-a80c-7e5e59c3ce67",
+          "event_id": "evt-86890b0e-2698-4f72-b877-c8d5a8fd6d8e",
           "reasons": [
             "Isolation Forest classified this event in the calibrated anomaly tail: 100.0th percentile relative to the training baseline."
           ],
           "risk_score": 100,
           "severity": "critical",
-          "timestamp": "2026-01-07T12:28:38+00:00"
+          "timestamp": "2026-01-02T13:17:12+00:00"
         },
         {
           "action": "auth.login",
@@ -96,13 +96,13 @@
             "Contextual observation: source region not previously observed for this actor in the training baseline.",
             "Contextual observation: action not previously observed for this actor in the training baseline."
           ],
-          "event_id": "evt-759a0839-8c98-4609-9b52-4c906118ed08",
+          "event_id": "evt-b02424f2-0828-453b-93c8-251cc9f9b691",
           "reasons": [
             "Isolation Forest classified this event in the calibrated anomaly tail: 100.0th percentile relative to the training baseline."
           ],
           "risk_score": 100,
           "severity": "critical",
-          "timestamp": "2026-01-03T03:09:00+00:00"
+          "timestamp": "2026-01-03T03:06:00+00:00"
         }
       ],
       "incident_level": {
@@ -142,7 +142,7 @@
         "share_at_or_above_tail": 0.2085,
         "unknown_categorical_values": 6
       },
-      "processing_duration_ms": 149.199,
+      "processing_duration_ms": 55.028,
       "scenario_level": {
         "detected_scenario_names": [
           "bulk_data_download",
@@ -271,7 +271,7 @@
         "missed_incidents": 0,
         "total_labeled_incidents": 6
       },
-      "processing_duration_ms": 35.443,
+      "processing_duration_ms": 13.837,
       "scenario_level": {
         "detected_scenario_names": [
           "bulk_data_download",
@@ -390,7 +390,7 @@
         "missed_incidents": 5,
         "total_labeled_incidents": 6
       },
-      "processing_duration_ms": 51.935,
+      "processing_duration_ms": 26.557,
       "scenario_level": {
         "detected_scenario_names": [
           "bulk_data_download"
@@ -510,7 +510,7 @@
         "missed_incidents": 5,
         "total_labeled_incidents": 6
       },
-      "processing_duration_ms": 66.24,
+      "processing_duration_ms": 26.137,
       "scenario_level": {
         "detected_scenario_names": [
           "bulk_data_download"
@@ -759,7 +759,7 @@
   "training_dataset": {
     "actor_count": 40,
     "path": "datasets/demo-ml-training.jsonl",
-    "sha256": "e788f9cf0a1b3352e6555b324ff9880c45dd37caa963c42ef42cdfb8ab88a6f5",
+    "sha256": "195fdfd7118720a684282c134b0a05404871aee6e21710ef24fd609860d0c779",
     "skipped_cold_start_rows": 120,
     "total_events": 3252,
     "training_end": "2026-01-14T23:25:11+00:00",

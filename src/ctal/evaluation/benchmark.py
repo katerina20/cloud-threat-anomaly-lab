@@ -163,6 +163,7 @@ def write_benchmark_json(report: dict[str, object], output_path: Path) -> None:
     output_path.write_text(
         json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -288,7 +289,7 @@ def render_markdown(report: dict[str, object]) -> str:
 def write_benchmark_markdown(report: dict[str, object], output_path: Path) -> None:
     """Write the Markdown benchmark report."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(render_markdown(report), encoding="utf-8")
+    output_path.write_text(render_markdown(report), encoding="utf-8", newline="\n")
 
 
 def benchmark_file(

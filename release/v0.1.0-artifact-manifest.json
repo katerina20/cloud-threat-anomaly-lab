@@ -1,0 +1,117 @@
+{
+  "artifacts": {
+    "datasets/demo-ml-training-summary.json": {
+      "bytes": 119,
+      "sha256": "b51c7918b7dbba55b000ccc9640394ffc10d5357cff9d10d38e1851557e33d91"
+    },
+    "datasets/demo-ml-training.jsonl": {
+      "bytes": 1730081,
+      "sha256": "195fdfd7118720a684282c134b0a05404871aee6e21710ef24fd609860d0c779"
+    },
+    "datasets/demo-summary.json": {
+      "bytes": 306,
+      "sha256": "cd4b1434a8d7ab280006700849ab046a78a8fe04c9523729cda6cf10aa53e7e4"
+    },
+    "datasets/demo.jsonl": {
+      "bytes": 426406,
+      "sha256": "b70f3d87979589d6c246a1562cb8deff71d540aa1efc376bea05983165cad8fe"
+    },
+    "reports/demo-alerts.jsonl": {
+      "bytes": 8747,
+      "sha256": "5f8e5afeadb61892a7a6e5ea60ca0cc758c44b2935fa8e997b4cf633f77a33b3"
+    },
+    "reports/demo-baseline-ablation.json": {
+      "bytes": 22637,
+      "sha256": "68b8d878eaf14c2d15bd9bfdbdf6954ca7c6debe6c7ed38eaf225f116a81ee04"
+    },
+    "reports/demo-baseline-ablation.md": {
+      "bytes": 8148,
+      "sha256": "0a99a4ec89a008c1314089880d156a31318fc6e282b3cef4c22b22cc92ce260a"
+    },
+    "reports/demo-benchmark.json": {
+      "bytes": 9287,
+      "sha256": "6939732f686b65c1ed674f1fa86f91070c840911a656aa706e37ce46b1b6b76f"
+    },
+    "reports/demo-benchmark.md": {
+      "bytes": 3037,
+      "sha256": "a7b2844068936b85fed2607e77db913011783a576b0c55ccfc6df9007d1a6d04"
+    },
+    "reports/demo-detection-summary.json": {
+      "bytes": 708,
+      "sha256": "666b4e47f4a953ee0a6db3620ca1e1c97363dc7b8decd0d466de2d35bc8376db"
+    },
+    "reports/demo-isolation-forest-alerts.jsonl": {
+      "bytes": 182862,
+      "sha256": "fe3834711b8b787bc7ce2edfcec47baa7627e0dffe7f74a4ba14338377ddbf14"
+    },
+    "reports/demo-isolation-forest-summary.json": {
+      "bytes": 659,
+      "sha256": "ad28fd10b1bf890d7cc8aa1cf7f9637bade60bbf91629aa2e5ab794871cc869d"
+    },
+    "reports/demo-ml-benchmark.json": {
+      "bytes": 24425,
+      "sha256": "9f99c8a9a267ca61e0f5a8de36ecae3ea1e1e763f00d6326277f7d46d577cd4a"
+    },
+    "reports/demo-ml-benchmark.md": {
+      "bytes": 6892,
+      "sha256": "34f65e6726528e6f514aa88e006b0306acfefcd8bd4a9b893f908134e9c8f7af"
+    },
+    "reports/demo-statistical-alerts.jsonl": {
+      "bytes": 5844,
+      "sha256": "8f6a6c4f8ed0d93899b08a16ea4429edda3194ad30ce34daaf174b262b017078"
+    },
+    "reports/demo-statistical-risk-gated-alerts.jsonl": {
+      "bytes": 5950,
+      "sha256": "b8d321ddbf4a9296b6bd7167b95ef6142da16a1ee62b164655b4b47a16ac5dc0"
+    },
+    "reports/demo-statistical-risk-gated-summary.json": {
+      "bytes": 554,
+      "sha256": "0c9448461fd75f31da3e9131ae418d29fb65051d466366bd0cd53b2f8e104ff7"
+    },
+    "reports/demo-statistical-summary.json": {
+      "bytes": 548,
+      "sha256": "225a1d9b712a81e0a3dc5d67df84eb3853a3ad68df9b40c99652ab99027814c9"
+    }
+  },
+  "configuration": {
+    "baseline_gate_threshold_default": 25,
+    "baseline_policy_default": "always",
+    "isolation_forest": {
+      "contamination": "auto",
+      "max_samples": "auto",
+      "n_estimators": 200,
+      "random_state": 42,
+      "tail_start_quantile": 0.98
+    },
+    "max_baseline_samples": 200,
+    "min_baseline_events": 3,
+    "min_statistical_samples": 8,
+    "primary_alert_threshold": 25
+  },
+  "datasets": {
+    "datasets/demo-ml-training.jsonl": {
+      "byte_reproducible": false,
+      "generation_command": "ctal generate --users 40 --days 14 --seed 31415 --normal-only",
+      "reproducibility": "semantic-only (event_id/incident_id are random UUIDs)",
+      "seed": 31415
+    },
+    "datasets/demo.jsonl": {
+      "byte_reproducible": false,
+      "generation_command": "ctal generate --users 20 --days 7 --seed 42",
+      "reproducibility": "semantic-only (event_id/incident_id are random UUIDs)",
+      "seed": 42
+    }
+  },
+  "feature_schema_version": 1,
+  "model_format_version": 1,
+  "python_requires": ">=3.11",
+  "release_version": "0.1.0",
+  "timing_sensitive_artifacts": [
+    "reports/demo-benchmark.json",
+    "reports/demo-benchmark.md",
+    "reports/demo-baseline-ablation.json",
+    "reports/demo-baseline-ablation.md",
+    "reports/demo-ml-benchmark.json",
+    "reports/demo-ml-benchmark.md"
+  ]
+}

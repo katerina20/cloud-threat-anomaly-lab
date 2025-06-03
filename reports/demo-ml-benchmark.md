@@ -7,7 +7,7 @@ How do transparent rules, robust statistics, and an unsupervised Isolation Fores
 ## Training Dataset
 
 - Path: `datasets/demo-ml-training.jsonl`
-- SHA-256: `e788f9cf0a1b3352e6555b324ff9880c45dd37caa963c42ef42cdfb8ab88a6f5`
+- SHA-256: `195fdfd7118720a684282c134b0a05404871aee6e21710ef24fd609860d0c779`
 - Total events: 3252
 - Rows fitted: 3132
 - Cold-start rows skipped: 120
@@ -46,7 +46,7 @@ How do transparent rules, robust statistics, and an unsupervised Isolation Fores
 | False-positive rate | 0.1% | 0.0% | 0.0% | 19.8% |
 | Incident recall | 100.0% | 16.7% | 16.7% | 50.0% |
 | Scenario recall | 100.0% | 16.7% | 16.7% | 50.0% |
-| Processing time (ms) | 35.4 | 51.9 | 66.2 | 149.2 |
+| Processing time (ms) | 13.8 | 26.6 | 26.1 | 55.0 |
 
 ## Scenario Breakdown
 
@@ -61,10 +61,10 @@ How do transparent rules, robust statistics, and an unsupervised Isolation Fores
 
 ## Isolation Forest Alert Examples
 
-### evt-00ecdce1-5035-4e15-a80c-7e5e59c3ce67
+### evt-86890b0e-2698-4f72-b877-c8d5a8fd6d8e
 
-- Timestamp: 2026-01-07T12:28:38+00:00
-- Actor: user-006
+- Timestamp: 2026-01-02T13:17:12+00:00
+- Actor: user-007
 - Action: `auth.login`
 - Risk score: 100 (critical)
 - Isolation Forest classified this event in the calibrated anomaly tail: 100.0th percentile relative to the training baseline.
@@ -83,9 +83,9 @@ How do transparent rules, robust statistics, and an unsupervised Isolation Fores
 - Contextual observation: source region not previously observed for this actor in the training baseline.
 - Contextual observation: action not previously observed for this actor in the training baseline.
 
-### evt-759a0839-8c98-4609-9b52-4c906118ed08
+### evt-b02424f2-0828-453b-93c8-251cc9f9b691
 
-- Timestamp: 2026-01-03T03:09:00+00:00
+- Timestamp: 2026-01-03T03:06:00+00:00
 - Actor: user-005
 - Action: `auth.login`
 - Risk score: 100 (critical)

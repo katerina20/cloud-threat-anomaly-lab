@@ -3,9 +3,21 @@
 **A privacy-safe foundation for explainable cloud threat detection and reproducible benchmarking.**
 
 CTAL defines a stable cloud-security event schema, produces deterministic synthetic datasets
-containing normal behavior and labeled attack scenarios, scores those events with two
+containing normal behavior and labeled attack scenarios, scores those events with three
 complementary transparent detectors, and benchmarks them reproducibly. It intentionally does
 **not** use employer, client, or production data.
+
+## Release status
+
+**Version 0.1.0 — initial research and demonstration release.** CTAL is an open-source lab
+for explainable cloud-security anomaly detection on synthetic data. It is **not** a complete
+SIEM, is **not** production-ready, and has **not** been validated on real enterprise
+environments. Where performance is mentioned, it always refers to one synthetic dataset at a
+stated threshold and detector; see [benchmark limitations](#current-limitations).
+
+- Release notes: [docs/releases/v0.1.0.md](docs/releases/v0.1.0.md)
+- Changelog: [CHANGELOG.md](CHANGELOG.md)
+- Reproducibility: [docs/reproducibility.md](docs/reproducibility.md)
 
 ## Current scope
 
@@ -76,12 +88,29 @@ complementary transparent detectors, and benchmarks them reproducibly. It intent
 5. Abnormal bulk data download
 6. Privileged Kubernetes pod execution
 
+## Installation
+
+CTAL targets Python 3.11+. The core is standard-library only; optional detectors and the
+dashboard live behind extras.
+
+| Install | Command | Adds | Enables |
+|---------|---------|------|---------|
+| Core | `pip install cloud-threat-anomaly-lab` | — | generate, rule + statistical detect, benchmark, ablation |
+| ML | `pip install "cloud-threat-anomaly-lab[ml]"` | scikit-learn | train, Isolation Forest detect, ml-benchmark |
+| UI | `pip install "cloud-threat-anomaly-lab[ui]"` | streamlit, plotly | `ctal dashboard` |
+| Combined | `pip install "cloud-threat-anomaly-lab[ml,ui]"` | all of the above | trusted-model dashboard analysis |
+
+From a source checkout, replace the package name with `-e .` (for example
+`pip install -e ".[ml,ui,dev]"`). Core import never requires scikit-learn, streamlit,
+plotly, numpy, or joblib — those load lazily only when their feature is used.
+
 ## Quick start
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate       # Windows: .venv\Scripts\activate
 pip install -e .
+ctal --version
 ctal generate --users 25 --days 7 --seed 42 --out datasets/local-demo.jsonl
 ctal detect --input datasets/local-demo.jsonl --out reports/local-alerts.jsonl --summary reports/local-summary.json
 ```
@@ -628,6 +657,55 @@ These are transparent baselines, not a production SIEM:
 - Configurable retention
 - MITRE ATT&CK mapping
 
+## Project structure
+
+```
+src/ctal/
+├── schema.py            # SecurityEvent schema
+├── generator.py         # deterministic synthetic data
+├── __main__.py          # CLI entry point
+├── detection/           # rules, statistics, baseline policies (no label access)
+├── ml/                  # Isolation Forest (optional ML extra)
+├── evaluation/          # metrics, benchmarks, ablation (the only label reader)
+└── dashboard/           # Streamlit app + packaged demo assets (optional UI extra)
+datasets/                # committed synthetic datasets
+reports/                 # committed reproducible reports
+docs/                    # methodology, architecture, reproducibility, releases
+release/                 # artifact manifest (SHA-256 of committed artifacts)
+scripts/                 # release tooling (manifest, asset sync, validation)
+```
+
+Architecture and boundaries: [docs/architecture.md](docs/architecture.md).
+
+## Documentation
+
+- [Architecture](docs/architecture.md) — pipeline and the detection/evaluation boundary
+- [Reproducibility guide](docs/reproducibility.md) — exact commands and what is byte-reproducible
+- [Release notes v0.1.0](docs/releases/v0.1.0.md) and [changelog](CHANGELOG.md)
+- [Release checklist](docs/release-checklist.md)
+- Methodology: [rules](docs/detection-methodology.md),
+  [statistics](docs/statistical-detection-methodology.md),
+  [Isolation Forest](docs/isolation-forest-methodology.md),
+  [baseline ablation](docs/baseline-contamination-ablation.md)
+- [Event schema](docs/event-schema.md) · [Dashboard guide](docs/dashboard-guide.md)
+
+## Reproducibility and release tooling
+
+```bash
+python scripts/artifact_manifest.py        # verify committed artifact SHA-256
+python scripts/sync_demo_assets.py --check  # packaged demo copies match canonical
+python scripts/validate_release.py          # full release preflight
+```
+
+See [docs/reproducibility.md](docs/reproducibility.md) for which artifacts are
+byte-reproducible and how timing fields are excluded from comparisons.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security issues privately per
+[SECURITY.md](SECURITY.md).
+
 ## Clean-room development rules
 
 - Use only personal equipment and accounts.
@@ -636,6 +714,11 @@ These are transparent baselines, not a production SIEM:
 - Keep design notes and commit history showing independent development.
 - Do not claim production readiness or real-world performance until independently validated.
 
+## Citation
+
+If you use CTAL in research or writing, please cite it using the metadata in
+[CITATION.cff](CITATION.cff).
+
 ## License
 
-Apache License 2.0.
+Apache License 2.0. See [LICENSE](LICENSE).

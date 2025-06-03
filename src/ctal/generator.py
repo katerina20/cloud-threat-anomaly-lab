@@ -413,7 +413,9 @@ def write_jsonl(events: Iterable[SecurityEvent], output_path: Path) -> dict[str,
     output_path.parent.mkdir(parents=True, exist_ok=True)
     event_list = list(events)
 
-    with output_path.open("w", encoding="utf-8") as handle:
+    # newline="" preserves the explicit "\n" on Windows so datasets hash
+    # identically across platforms.
+    with output_path.open("w", encoding="utf-8", newline="") as handle:
         for event in event_list:
             handle.write(json.dumps(event.to_dict(), ensure_ascii=False, sort_keys=True) + "\n")
 
@@ -432,5 +434,6 @@ def write_jsonl(events: Iterable[SecurityEvent], output_path: Path) -> dict[str,
     summary_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     return summary

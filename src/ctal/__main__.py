@@ -122,9 +122,21 @@ def _add_gate_threshold_argument(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from . import PROJECT_NAME, __version__
+
     parser = argparse.ArgumentParser(
         prog="ctal",
-        description="Cloud Threat Anomaly Lab utilities.",
+        description=(
+            f"{PROJECT_NAME} (CTAL): an open-source research and demonstration lab for "
+            "explainable cloud-security anomaly detection on synthetic data. Not a SIEM "
+            "and not production-ready."
+        ),
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"ctal ({PROJECT_NAME}) {__version__}",
+        help="Show the CTAL version and exit.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

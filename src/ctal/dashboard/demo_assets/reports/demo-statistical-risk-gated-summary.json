@@ -1,0 +1,23 @@
+{
+  "alert_threshold": 25,
+  "alerts_by_severity": {
+    "critical": 0,
+    "high": 4,
+    "low": 0,
+    "medium": 0
+  },
+  "average_alert_score": 70.0,
+  "baseline_gate_threshold": 25,
+  "baseline_update_policy": "risk_gated",
+  "baseline_update_rate": 0.995,
+  "baseline_updates_applied": 797,
+  "baseline_updates_skipped": 4,
+  "detector": "statistical",
+  "matched_rule_counts": {
+    "statistical_data_transfer_outlier": 4,
+    "statistical_request_velocity_outlier": 4
+  },
+  "maximum_alert_score": 70,
+  "total_alerts": 4,
+  "total_events": 801
+}
