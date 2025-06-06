@@ -236,30 +236,30 @@ def render_overview(
 
     left, right = st.columns(2)
     left.plotly_chart(
-        charts.severity_bar(severity_counts), use_container_width=True, key=f"ov-sev-{detector_label}"
+        charts.severity_bar(severity_counts), width="stretch", key=f"ov-sev-{detector_label}"
     )
     right.plotly_chart(
         charts.events_over_time([event.timestamp for event in events]),
-        use_container_width=True,
+        width="stretch",
         key=f"ov-events-{detector_label}",
     )
     left.plotly_chart(
         charts.events_over_time(
             [row.timestamp for row in rows], "Alerts over time", "Alerts"
         ),
-        use_container_width=True,
+        width="stretch",
         key=f"ov-alerts-{detector_label}",
     )
     right.plotly_chart(
         charts.counts_bar(
             dataset_summary.environment_counts, "Events by environment", "Environment"
         ),
-        use_container_width=True,
+        width="stretch",
         key=f"ov-env-{detector_label}",
     )
     left.plotly_chart(
         charts.counts_bar(dataset_summary.action_counts, "Top actions", "Action"),
-        use_container_width=True,
+        width="stretch",
         key=f"ov-actions-{detector_label}",
     )
     alert_actors: dict[str, int] = {}
@@ -267,14 +267,14 @@ def render_overview(
         alert_actors[row.actor_id] = alert_actors.get(row.actor_id, 0) + 1
     right.plotly_chart(
         charts.counts_bar(alert_actors, "Top affected actors (by alerts)", "Actor"),
-        use_container_width=True,
+        width="stretch",
         key=f"ov-actors-{detector_label}",
     )
     left.plotly_chart(
         charts.counts_bar(
             dataset_summary.resource_type_counts, "Top resource types", "Resource type"
         ),
-        use_container_width=True,
+        width="stretch",
         key=f"ov-resources-{detector_label}",
     )
 
@@ -429,7 +429,7 @@ def render_alerts(
         st.info("No alerts match the current filters.")
         return
     st.caption(f"{len(filtered)} of {len(rows)} alerts match the current filters.")
-    st.dataframe(alert_table_payload(filtered), use_container_width=True, hide_index=True)
+    st.dataframe(alert_table_payload(filtered), width="stretch", hide_index=True)
 
     downloads = st.columns(3)
     downloads[0].download_button(
@@ -538,7 +538,7 @@ def render_timeline(
             if event.event_id not in alert_ids
         ]
     st.plotly_chart(
-        charts.timeline_scatter(points), use_container_width=True, key=f"{key_prefix}-tl-chart"
+        charts.timeline_scatter(points), width="stretch", key=f"{key_prefix}-tl-chart"
     )
     st.caption(
         "Alert markers use both color and the severity stated in the legend and "
@@ -639,7 +639,7 @@ def render_demo_comparison(report: Mapping[str, Any]) -> None:
                 "scenario_recall": format_percent(block["scenario_level"]["scenario_recall"]),
             }
         )
-    st.dataframe(table, use_container_width=True, hide_index=True)
+    st.dataframe(table, width="stretch", hide_index=True)
 
     left, right = st.columns(2)
     left.plotly_chart(
@@ -648,7 +648,7 @@ def render_demo_comparison(report: Mapping[str, Any]) -> None:
             {labels.get(k, k): detectors[k]["event_level"]["recall"] for k in method_keys},
             percentage=True,
         ),
-        use_container_width=True,
+        width="stretch",
         key="cmp-recall",
     )
     right.plotly_chart(
@@ -657,7 +657,7 @@ def render_demo_comparison(report: Mapping[str, Any]) -> None:
             {labels.get(k, k): detectors[k]["event_level"]["precision"] for k in method_keys},
             percentage=True,
         ),
-        use_container_width=True,
+        width="stretch",
         key="cmp-precision",
     )
 
@@ -682,7 +682,7 @@ def render_demo_comparison(report: Mapping[str, Any]) -> None:
                 f"max {entry['maximum_score']})"
             )
         scenario_rows.append(row)
-    st.dataframe(scenario_rows, use_container_width=True, hide_index=True)
+    st.dataframe(scenario_rows, width="stretch", hide_index=True)
 
     with st.expander("Benchmark limitations (from the committed report)"):
         for item in report["limitations"]:
@@ -711,7 +711,7 @@ def render_demo_ablation(report: Mapping[str, Any]) -> None:
                 "baseline_updates_skipped": updates["baseline_updates_skipped"],
             }
         )
-    st.dataframe(table, use_container_width=True, hide_index=True)
+    st.dataframe(table, width="stretch", hide_index=True)
 
     for scenario, block in report["score_trajectories"].items():
         indicators = block.get("contamination_indicators")
@@ -731,7 +731,7 @@ def render_demo_ablation(report: Mapping[str, Any]) -> None:
                 f"{scenario}: risk score per event",
                 "Risk score",
             ),
-            use_container_width=True,
+            width="stretch",
             key=f"abl-score-{scenario}",
         )
         transfer_signal = "statistical_data_transfer_outlier"
@@ -748,7 +748,7 @@ def render_demo_ablation(report: Mapping[str, Any]) -> None:
                     f"{scenario}: transfer robust z per event",
                     "Robust z",
                 ),
-                use_container_width=True,
+                width="stretch",
                 key=f"abl-z-{scenario}",
             )
         st.markdown("**Contamination indicators** (diagnostic, not proof)")
@@ -757,7 +757,7 @@ def render_demo_ablation(report: Mapping[str, Any]) -> None:
                 {"policy": policy_label, **indicators[policy_key]}
                 for policy_key, policy_label in (("always", "Always"), ("risk_gated", "Risk-gated"))
             ],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
         always_scores = ", ".join(str(e["always_policy_score"]) for e in entries)
@@ -885,10 +885,10 @@ def render_analyze_comparison(
             }
         )
         alert_counts[method.label] = view.total_alerts
-    st.dataframe(table, use_container_width=True, hide_index=True)
+    st.dataframe(table, width="stretch", hide_index=True)
     st.plotly_chart(
         charts.comparison_bar("Alerts by method", alert_counts),
-        use_container_width=True,
+        width="stretch",
         key="an-cmp-alerts",
     )
 
