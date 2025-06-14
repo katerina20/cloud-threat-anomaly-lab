@@ -132,16 +132,21 @@ jobs:
           assert len(at.tabs) == 6
           print("dashboard demo smoke test passed")
 
-          # Dashboard exports must contain no NaN or Infinity.
+          # Dashboard exports must be well-formed and contain no NaN or Infinity.
+          # The dataset summary is a single pretty-printed JSON document; the
+          # alert export is JSONL (one object per line). Validate each shape.
           demo = load_demo_data()
           payloads = [dataset_summary_to_json(summarize_dataset(demo.events))]
           payloads.append(alerts_to_jsonl(demo.alert_rows[AnalysisMethod.ISOLATION_FOREST]))
           for payload in payloads:
               text = payload.decode("utf-8")
               assert "NaN" not in text and "Infinity" not in text
-              for line in text.splitlines():
-                  if line.strip() and line.lstrip().startswith("{"):
-                      json.loads(line)
+              try:
+                  json.loads(text)  # single JSON document (dataset summary)
+              except json.JSONDecodeError:
+                  for line in text.splitlines():  # JSONL (alert export)
+                      if line.strip():
+                          json.loads(line)
           print("dashboard exports contain no NaN or Infinity")
           EOF
       - name: Verify CI reports contain no NaN or Infinity
