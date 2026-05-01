@@ -520,11 +520,38 @@ distribution shift. No method is presented as generally superior.
 
 Full guide: [docs/dashboard-guide.md](docs/dashboard-guide.md).
 
-### Screenshots
+## Dashboard preview
 
-Screenshots of the demo-mode dashboard will live in
-[docs/screenshots/](docs/screenshots/) (placeholder for now; only committed synthetic
-demo content will ever be captured there).
+All screenshots below are captured from `ctal dashboard --demo` and show only the
+committed synthetic demo data — never real, employer, client, or production data.
+CTAL is not a production SIEM, and the benchmark figures shown do not establish
+production effectiveness. See [docs/screenshots/](docs/screenshots/).
+
+### Overview
+
+Summarizes the committed synthetic dataset and detector alert counts by severity.
+
+![CTAL dashboard overview showing synthetic dataset and alert metrics](docs/screenshots/overview.png)
+
+### Alert investigation
+
+Filterable alert table with explainable per-alert detail.
+
+![CTAL alert investigation view using synthetic demo data](docs/screenshots/alerts.png)
+
+### Detector comparison
+
+Compares rule-based, statistical, and Isolation Forest results on the committed
+synthetic benchmark.
+
+![CTAL detector comparison on the committed synthetic benchmark](docs/screenshots/detector-comparison.png)
+
+### Baseline-policy ablation
+
+Statistical score trajectories under the `always` versus `risk-gated` baseline
+update policies.
+
+![CTAL statistical baseline-policy ablation](docs/screenshots/baseline-ablation.png)
 
 ## Baseline-policy ablation
 
@@ -643,7 +670,7 @@ These are transparent baselines, not a production SIEM:
 ### v0.6 — Analyst experience
 - ~~Local Streamlit investigation dashboard (`ctal dashboard`)~~ (shipped)
 - ~~In-memory upload analysis and exports~~ (shipped)
-- Dashboard screenshots from the committed synthetic demo
+- ~~Dashboard screenshots from the committed synthetic demo~~ (shipped)
 - Cross-event and session correlation
 - Peer-group baselines
 - Threshold calibration per detector (including empirical gate- and tail-quantile
