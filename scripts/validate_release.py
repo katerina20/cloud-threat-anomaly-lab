@@ -51,6 +51,8 @@ REQUIRED_FILES = (
 
 _ABS_PATH_RE = re.compile(r"(^[A-Za-z]:[\\/])|(^/home/)|(^/Users/)|(scratchpad)")
 
+_REPO_URL = "https://github.com/katerina20/cloud-threat-anomaly-lab"
+
 
 def _walk(value):
     if isinstance(value, dict):
@@ -106,6 +108,25 @@ def check_version_consistency() -> tuple[bool, str]:
     if problems:
         return False, "; ".join(problems)
     return True, f"all sources agree on {pyproject}"
+
+
+def check_metadata_urls() -> tuple[bool, str]:
+    import tomllib
+
+    data = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    urls = data.get("project", {}).get("urls", {})
+    problems = []
+    if urls.get("Repository") != _REPO_URL:
+        problems.append(f"pyproject Repository URL is {urls.get('Repository')!r}")
+    non_https = [f"{k}={v}" for k, v in urls.items() if not str(v).startswith("https://")]
+    if non_https:
+        problems.append("non-HTTPS pyproject URLs: " + ", ".join(non_https))
+    citation = (_REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    if f'repository-code: "{_REPO_URL}"' not in citation:
+        problems.append("CITATION.cff missing repository-code URL")
+    if problems:
+        return False, "; ".join(problems)
+    return True, "pyproject and CITATION.cff URLs consistent and HTTPS"
 
 
 def check_required_files() -> tuple[bool, str]:
@@ -194,9 +215,17 @@ def _inspect_archives(dist_dir: Path) -> tuple[bool, str]:
     if not wheels or not sdists:
         return False, "missing wheel or sdist"
 
-    wheel_names = zipfile.ZipFile(wheels[0]).namelist()
+    wheel_zip = zipfile.ZipFile(wheels[0])
+    wheel_names = wheel_zip.namelist()
     demo = [n for n in wheel_names if "demo_assets" in n and n.endswith((".json", ".jsonl"))]
     problems = []
+    metadata_files = [n for n in wheel_names if n.endswith(".dist-info/METADATA")]
+    if not metadata_files:
+        problems.append("wheel has no METADATA file")
+    else:
+        metadata = wheel_zip.read(metadata_files[0]).decode("utf-8")
+        if f"Project-URL: Repository, {_REPO_URL}" not in metadata:
+            problems.append("wheel METADATA missing Repository project URL")
     if len(demo) != 12:
         problems.append(f"wheel has {len(demo)} demo assets, expected 12")
     if any(n.endswith(".joblib") for n in wheel_names):
@@ -280,6 +309,7 @@ def main() -> int:
 
     stages: list[tuple[str, callable]] = [
         ("version consistency", check_version_consistency),
+        ("metadata URLs", check_metadata_urls),
         ("required files", check_required_files),
         ("artifact manifest", check_artifact_manifest),
         ("packaged demo assets", check_packaged_demo_assets),

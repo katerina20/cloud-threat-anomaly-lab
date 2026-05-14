@@ -35,6 +35,12 @@ classifiers = [
   "Topic :: Scientific/Engineering",
 ]
 
+[project.urls]
+Homepage = "https://github.com/katerina20/cloud-threat-anomaly-lab"
+Repository = "https://github.com/katerina20/cloud-threat-anomaly-lab"
+Issues = "https://github.com/katerina20/cloud-threat-anomaly-lab/issues"
+Changelog = "https://github.com/katerina20/cloud-threat-anomaly-lab/blob/main/CHANGELOG.md"
+
 [project.optional-dependencies]
 ml = [
   "scikit-learn>=1.4,<2.0",

@@ -13,18 +13,27 @@ from ctal.__main__ import main
 from release_support import REPO_ROOT
 
 EXPECTED_VERSION = "0.1.0"
+REPO_URL = "https://github.com/katerina20/cloud-threat-anomaly-lab"
 
 
 def _pyproject() -> dict:
     return tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
-def _citation_version() -> str | None:
-    for line in (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith("version:"):
-            return stripped.split(":", 1)[1].strip().strip('"').strip("'")
+def _citation_text() -> str:
+    return (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+
+
+def _citation_field(name: str) -> str | None:
+    # Minimal top-level line parse to avoid a YAML test dependency.
+    for line in _citation_text().splitlines():
+        if line.startswith(f"{name}:"):
+            return line.split(":", 1)[1].strip().strip('"').strip("'")
     return None
+
+
+def _citation_version() -> str | None:
+    return _citation_field("version")
 
 
 class VersionConsistencyTests(unittest.TestCase):
@@ -64,16 +73,38 @@ class ChangelogTests(unittest.TestCase):
 
 class CitationTests(unittest.TestCase):
     def test_citation_has_required_fields(self) -> None:
-        text = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+        text = _citation_text()
         for field in ("cff-version:", "title:", "authors:", "version:", "license:", "abstract:"):
             with self.subTest(field=field):
                 self.assertIn(field, text)
 
     def test_citation_does_not_invent_identifiers(self) -> None:
-        text = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8").lower()
-        for forbidden in ("doi:", "orcid"):
+        text = _citation_text().lower()
+        for forbidden in ("doi:", "orcid", "preferred-citation:"):
             with self.subTest(token=forbidden):
                 self.assertNotIn(forbidden, text)
+
+    def test_citation_repository_urls(self) -> None:
+        self.assertEqual(_citation_field("url"), REPO_URL)
+        self.assertEqual(_citation_field("repository-code"), REPO_URL)
+
+    def test_citation_urls_use_https(self) -> None:
+        for field in ("url", "repository-code"):
+            with self.subTest(field=field):
+                value = _citation_field(field)
+                self.assertIsNotNone(value)
+                self.assertTrue(value.startswith("https://"), value)
+
+    def test_citation_stable_fields_unchanged(self) -> None:
+        self.assertEqual(_citation_field("cff-version"), "1.2.0")
+        self.assertEqual(_citation_field("title"), "Cloud Threat Anomaly Lab (CTAL)")
+        self.assertEqual(_citation_field("license"), "Apache-2.0")
+        self.assertEqual(_citation_field("date-released"), "2026-07-17")
+        text = _citation_text()
+        self.assertIn("family-names: Oblakevych", text)
+        self.assertIn("given-names: Kateryna", text)
+        self.assertIn("Cloud Threat Anomaly Lab (CTAL) is an open-source research", text)
+        self.assertIn("is not a complete SIEM", text)
 
 
 class GovernanceFilesTests(unittest.TestCase):
@@ -110,9 +141,24 @@ class BuildConfigTests(unittest.TestCase):
         data = _pyproject()["tool"]["setuptools"]["package-data"]
         self.assertIn("ctal.dashboard.demo_assets", data)
 
+    def test_project_urls_match_public_repository(self) -> None:
+        urls = _pyproject()["project"]["urls"]
+        self.assertEqual(urls["Homepage"], REPO_URL)
+        self.assertEqual(urls["Repository"], REPO_URL)
+        self.assertEqual(urls["Issues"], f"{REPO_URL}/issues")
+        self.assertEqual(urls["Changelog"], f"{REPO_URL}/blob/main/CHANGELOG.md")
+
     def test_no_invented_project_urls(self) -> None:
-        # We must not fabricate a repository/DOI/issue URL.
-        self.assertNotIn("urls", _pyproject()["project"])
+        # Only URLs that actually exist — no docs site, DOI, or package-index URL.
+        self.assertEqual(
+            set(_pyproject()["project"]["urls"]),
+            {"Homepage", "Repository", "Issues", "Changelog"},
+        )
+
+    def test_project_urls_use_https(self) -> None:
+        for name, value in _pyproject()["project"]["urls"].items():
+            with self.subTest(url=name):
+                self.assertTrue(value.startswith("https://"), value)
 
 
 class CliBannerTests(unittest.TestCase):
